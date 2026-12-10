@@ -23,6 +23,7 @@ func run() -> bool:
 	_test_towel()
 	_test_dialogue_matches_state()
 	_test_injuries()
+	_test_weigh_in()
 	_test_generated_boxers()
 	_log("%d passed, %d failed" % [passed, failed])
 	return failed == 0
@@ -298,3 +299,23 @@ func _test_injuries() -> void:
 	_check(float(shown["wound"]["brow_R"]) > 0.0 and float(shown["blood"]["brow_R"]) == 0.0, "an old cut carried into the next fight is closed and dry")
 	var mild := InjuryRecord.combined(after, {}, true)
 	_check(float(mild["wound"]["brow_R"]) <= 1.0 and float(mild["blood"]["brow_R"]) == 0.0, "the reduced setting shows no blood")
+
+
+func _test_weigh_in() -> void:
+	var setup := FightSetup.create("vale", "brask", 3, 3)
+	var a := setup.fighters[0].profile
+	var b := setup.fighters[1].profile
+	var once := WeighIn.weigh(a, b, 3)
+	_check(str(once) == str(WeighIn.weigh(a, b, 3)), "the same weigh-in gives the same weights")
+	var limit := float(once["division"]["limit"])
+	var sound := limit >= maxf(a.weight_kg, b.weight_kg) * 2.20462 - 0.5
+	var missed := 0
+	for seed_value in 300:
+		for reading: Dictionary in WeighIn.weigh(a, b, seed_value)["readings"]:
+			if bool(reading["made"]) != (float(reading["pounds"]) <= limit):
+				sound = false
+			if not bool(reading["made"]):
+				missed += 1
+	_check(sound, "a boxer who made weight is on or under the division limit", "(%s, limit %d lb)" % [str(once["division"]["name"]), int(limit)])
+	_check(missed > 5 and missed < 80, "missing weight is rare but happens", "(%d of 600)" % missed)
+	_check(WeighIn.pounds_text(159.5) == "159 1/2 LB" and WeighIn.pounds_text(160.0) == "160 LB", "weights read the way they are called")

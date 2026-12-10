@@ -204,4 +204,4 @@ func _open_setup() -> void:
 func _start(player: int) -> void:
 	Game.player_index = player
 	Game.new_seed()
-	Game.goto(FIGHT_SCENE)
+	Game.goto(FIGHT_SCENE if Game.has_arg("skip-weighin") else "res://presentation/weigh_in.tscn")       # the weigh-in comes first; Enter skips it

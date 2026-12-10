@@ -35,6 +35,12 @@
   "ring_result_draw": ["R|Ladies and gentlemen, the judges score this contest a draw!"],
   "exchange": ["They're trading! Neither man giving an inch!", "Here we go! Both men letting their hands go!", "What an exchange in the middle of the ring!", "He fires back! This has caught fire!"],
   "ten_seconds": ["Ten seconds left in the round. Who wants it?", "There's the ten-second warning. Big finish coming.", "Ten to go. Both men looking to steal it."],
+  "weigh_open": ["R|Ladies and gentlemen, welcome to the official weigh-in!"],
+  "weigh_call": ["R|Stepping to the scale: {full}!", "R|To the scale now: {nick}, {full}!"],
+  "weigh_made": ["R|{full} has made weight!", "R|On the limit! {full} is ready to fight!"],
+  "weigh_missed": ["R|{full} has missed weight. He is over the limit."],
+  "weigh_faceoff": ["R|Gentlemen, face off for the cameras!", "R|Bring them together. Face off!"],
+  "weigh_scuffle": ["R|Gentlemen! Gentlemen, please! Save it for tomorrow night!", "R|Separate them! Get between them, please!"],
   "scuffle": ["And there's some pushing and shoving between the two camps down on the floor!", "Tempers boiling over at ringside. The teams are nose to nose down there."],
   "result_reply": ["A|What a performance.", "A|Nobody can argue with that.", "A|We'll be talking about this one for a while."]
 }

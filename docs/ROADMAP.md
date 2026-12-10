@@ -190,3 +190,8 @@ Today only skin tone, trunks and glove colour vary.
 - End of fight: both men to the centre with the referee, cards read one at a time, verdict, then the hand is raised. Close decisions can set off words between the camps.
 - Music (autoload `Music`, `audio/music`, not in the repo): menu, intro, walk-outs, decision, result. None during rounds.
 - Not done: press conference, weigh-in; footwork still built from a handful of step clips; nothing here has been watched in motion by me.
+
+## Pass 9: weigh-in (first version)
+- `presentation/weigh_in.tscn`: stage, scale, announcer, both camps, press. Each boxer walks to the scale, the reading settles, the weight is called, he flexes; then the face-off, and in heated match-ups a shove with both camps piling in. Runs before the fight from the menu; Enter skips; `--skip-weighin` bypasses it.
+- `sim/weigh_in.gd`: division from the heavier boxer, official weights from the fight seed, 6% chance of missing weight.
+- Not done: missing weight has no effect on the fight; boxers weigh in wearing gloves and fight kit; the hall is placeholder boxes and boards; press conference not started; none of it seen in motion.
