@@ -9,7 +9,7 @@ extends Node3D
 
 const MODEL_PATH := "res://assets/models/referee.glb"
 const P := "mixamorig_"
-const ROOM := 2.6          # metres he likes to keep from the middle of the action
+const ROOM := 3.0          # metres he likes to keep from the middle of the action
 const SIZE := 0.96         # a touch smaller than the boxers, who fight in a crouch
 
 var boxers: Array[FighterRig] = []
@@ -220,7 +220,7 @@ func _process(delta: float) -> void:
 		var side_on := absf(from_mid.normalized().dot(line.normalized())) if line.length() > 0.05 and range_now > 0.05 else 0.0
 		var nearest := minf(_pos.distance_to(a), _pos.distance_to(b))
 		var blocking := from_mid.normalized().dot(Vector3(view_from.x - mid.x, 0.0, view_from.z - mid.z).normalized()) > 0.35
-		var good := nearest > 1.55 and range_now < ROOM + 1.3 and side_on < 0.8 and not blocking
+		var good := nearest > 2.0 and range_now < ROOM + 1.3 and side_on < 0.8 and not blocking
 		_out_of_place = 0.0 if good else _out_of_place + delta
 		if _out_of_place < 0.7:
 			goal = _pos                   # happy where he is: stand and watch

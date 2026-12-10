@@ -166,6 +166,13 @@ func _step_round() -> void:
 	round_ticks += 1
 	for fighter in fighters:
 		_passive(fighter)
+		fighter.fire = maxi(0, fighter.fire - 1)
+	# The ten-second warning: both men try to steal the round with a big finish.
+	if round_length_ticks - round_ticks == int(10.0 / TICK_SECONDS):
+		for fighter in fighters:
+			if not fighter.is_hurt() and fighter.stam_frac() > 0.25:
+				fighter.fire = int(10.0 / TICK_SECONDS)
+		_emit({"type": "exchange", "reason": "ten_seconds"})
 
 	if _clinch_ticks > 0:
 		_step_clinch()
@@ -369,6 +376,16 @@ func _resolve_punch(a: FighterState, d: FighterState) -> void:
 
 	ev["result"] = "landed"
 	ev["damage"] = damage
+	# A clean power shot starts something. The man who landed it follows up; the man who
+	# took it either bites down and fires back or covers up, depending on who he is.
+	if is_power and damage >= cfg.f("ai", "exchange_from", 7.0):
+		var was_trading := a.fire > 0 and d.fire > 0
+		a.fire = maxi(a.fire, cfg.i("ai", "exchange_ticks", 25))
+		var pride := 0.25 + 0.3 * maxf(d.tendency("aggression"), 0.0) + (0.2 if d.profile.personality == "fiery" else 0.0)
+		if d.stam_frac() > 0.3 and rng.randf() < pride:
+			d.fire = maxi(d.fire, cfg.i("ai", "exchange_ticks", 25) - 5)
+		if a.fire > 0 and d.fire > 0 and not was_trading:
+			_emit({"type": "exchange", "reason": "trade"})
 	a.add_stat("landed")
 	a.add_stat("power_landed" if is_power else "jabs_landed")
 	a.add_stat("damage_dealt", damage)

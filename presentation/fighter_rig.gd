@@ -149,9 +149,9 @@ var mode: Mode = Mode.STANCE
 
 ## Where the simulation says this boxer is, and what he is facing.
 var target_pos := Vector3.ZERO
-const BODY_ROOM := 0.3            # extra metres between the two when the simulation has them at close range
-const CHEST_ROOM := 0.46          # nearest two chests may come (centre to centre), metres at model scale
-const HEAD_ROOM := 0.27
+const BODY_ROOM := 0.42            # extra metres between the two when the simulation has them at close range
+const CHEST_ROOM := 0.58          # nearest two chests may come (centre to centre), metres at model scale
+const HEAD_ROOM := 0.3
 var ring_limit := 2.55            # how far from the centre a body may stand (set from the ring)
 var raise_arm := -1               # 0 left, 1 right: that arm goes straight up (the decision)
 var _raise := 0.0

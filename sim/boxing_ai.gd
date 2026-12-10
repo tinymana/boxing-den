@@ -43,6 +43,8 @@ static func decide(me: FighterState, opp: FighterState, rng: RandomNumberGenerat
 	if opp.is_hurt():
 		# Killer instinct: smell blood and let the hands go.
 		p_attack += cfg.f("ai", "finish_bonus") * (1.0 + ko_urgency) + 0.1 * maxf(aggression, 0.0)
+	if me.fire > 0:
+		p_attack += cfg.f("ai", "exchange_attack", 0.3) * (0.5 + 0.5 * stam)        # letting his hands go
 	p_attack = clampf(p_attack, 0.04, 0.92)
 
 	var options := _punch_weights(me, opp, distance, rng, cfg)
@@ -99,6 +101,8 @@ static func _punch_weights(me: FighterState, opp: FighterState, distance: float,
 static func _build_combination(me: FighterState, options: Dictionary, rng: RandomNumberGenerator, cfg: SimConfig) -> Array:
 	var punches: Array = []
 	var p_more := cfg.f("ai", "combo_base") + cfg.f("ai", "combo_skill") * me.profile.attr("combination") * (0.5 + 0.25 * (me.tendency("punch_volume") + 1.0))
+	if me.fire > 0:
+		p_more += 0.2
 	p_more *= 0.4 + 0.6 * me.stam_frac()
 	var max_len := cfg.i("ai", "combo_max", 4)
 	var last_hand := ""
@@ -190,6 +194,8 @@ static func _movement(me: FighterState, opp: FighterState, rng: RandomNumberGene
 		me.foot_ticks = rng.randi_range(6, 15) - int(busy * 4.0) if me.foot_set else rng.randi_range(4, 8)
 	var range_error := absf(distance - preferred)
 	var patience := 0.3 if preferred >= me.arm_range() * 0.95 else 0.15      # a pressure fighter keeps coming
+	if me.fire > 0 and distance > preferred - 0.05:
+		return (toward * 0.8 + lateral * 0.2).limit_length(1.0) if distance > preferred + 0.05 else Vector2.ZERO       # stands his ground and trades
 	var crowded := distance < preferred - 0.1              # he is inside my range: give ground now
 	if me.foot_set and range_error < patience and not crowded and edge < half - 0.75:          # never settle with his back near the ropes
 		return Vector2.ZERO

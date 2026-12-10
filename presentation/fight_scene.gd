@@ -57,6 +57,7 @@ const BLOOD_SPURT := "res://addons/blood_vfx/effects/stab_spurt.tscn"
 var _arriving: Array = []       # per boxer: unhealed marks from earlier fights
 var _scars: Array = []          # per boxer: permanent scars
 var _recorded := false
+var _bell_time := 0.0
 var _stains: Array = []
 var _stain_texture: ImageTexture
 var _stain_material: StandardMaterial3D
@@ -217,6 +218,24 @@ func _process(delta: float) -> void:
 		State.BELL:
 			var before_card := _timer
 			_timer -= delta
+			# The bell: the referee steps in between them, and each man turns and walks
+			# back to his own corner.
+			referee.park_at = (rigs[0].target_pos + rigs[1].target_pos) * 0.5 if _bell_time < 1.6 else null
+			_bell_time += delta
+			for n in 2:
+				var rig := rigs[n]
+				if _bell_time < 0.9 or rig.mode == FighterRig.Mode.DOWN:
+					continue
+				var home := _stool_spots[n] * 0.86
+				var to_home := home - rig.target_pos
+				if to_home.length() > 0.08:
+					if rig.mode != FighterRig.Mode.SHOW or rig._show_clip != "walk":
+						rig.perform("walk")
+					var step := to_home.limit_length(1.15 * delta)
+					rig.snap_to(rig.target_pos + step, rig.target_pos + step * 40.0)
+				elif rig._show_clip != "stand":
+					rig.perform("stand")
+					rig.snap_to(home, Vector3.ZERO)
 			if before_card > SCORECARD_SECONDS and _timer <= SCORECARD_SECONDS:
 				hud.show_scorecard(sim.fighters[0].profile, sim.fighters[1].profile, sim.judges, sim.round_number)
 			if _timer <= 0.0 or (_timer <= SCORECARD_SECONDS - 0.5 and Input.is_action_just_pressed("ui_accept")) or (Game.auto_corner and _timer <= SCORECARD_SECONDS - 2.5):
@@ -330,6 +349,7 @@ func _run_fight(delta: float) -> void:
 		_finish_fight()
 	elif sim.phase == FightSim.Phase.BREAK and state == State.FIGHT:
 		state = State.BELL
+		_bell_time = 0.0
 		_timer = 1.6 + SCORECARD_SECONDS
 
 
@@ -366,6 +386,13 @@ func _handle_events() -> void:
 				referee.break_signal()
 				for rig in rigs:
 					rig.mode = FighterRig.Mode.STANCE
+			"exchange":
+				_crowd_heat = maxf(_crowd_heat, 1.1)
+				hud.comment("ten_seconds" if str(ev["reason"]) == "ten_seconds" else "exchange", "", "", 0, true)
+				if str(ev["reason"]) == "ten_seconds":
+					AudioEvents.sfx("clapper", 1.0)
+				elif not _dev_camera and camera.director:
+					camera.cut_to(BroadcastCamera.Shot.CLOSE, 3.5)
 			"knockdown":
 				var who := int(ev["fighter"])
 				_knock_time = _clock
@@ -413,7 +440,7 @@ func _on_punch(ev: Dictionary) -> void:
 	if result == "landed" and not is_body:
 		# Blood only flies from a face that is already cut, or on the punch that opens it.
 		var bleeding: float = maxf(float(sim.fighters[defender].bleed[0]), float(sim.fighters[defender].bleed[1]))
-		if bool(ev["cut"]) or bleeding > 8.0 or Game.has_arg("blood"):
+		if bleeding > 10.0 or Game.has_arg("blood"):
 			_blood(defender, attacker, clampf(0.35 + bleeding / 80.0 + damage / 30.0, 0.3, 1.0))
 	if result == "landed":
 		AudioEvents.sfx("punch_body" if is_body else "punch_head", damage)
@@ -441,18 +468,18 @@ func _blood(defender: int, attacker: int, strength: float) -> void:
 	if away.length() < 0.05:
 		return
 	# Spots thrown onto the canvas the way the punch went. These stay for the fight.
-	for spot in 2 + int(strength * 3.0):
+	for spot in 1 + int(strength * 2.0):
 		var reach := randf_range(0.25, 1.1) * (0.6 + strength)
-		_stain(head + away.normalized().rotated(Vector3.UP, randf_range(-0.5, 0.5)) * reach, randf_range(0.025, 0.07) * (0.7 + strength))
+		_stain(head + away.normalized().rotated(Vector3.UP, randf_range(-0.5, 0.5)) * reach, randf_range(0.008, 0.022) * (0.7 + strength))
 	if not ResourceLoader.exists(BLOOD_SPURT):
 		return
 	var fx := (load(BLOOD_SPURT) as PackedScene).instantiate() as Node3D
 	fx.set("props", false)
 	fx.set("height", head.y)
-	fx.set("amount", 0.35 + 0.5 * strength)
+	fx.set("amount", 0.15 + 0.25 * strength)
 	fx.set("force", 0.45 + 0.4 * strength)
 	fx.set("size", 0.8)
-	fx.set("stain_time", 90.0)
+	fx.set("stain_time", 0.0)         # the add-on's own stains were far too big; the small canvas spots above are the lasting ones
 	fx.set("free_when_finished", true)
 	add_child(fx)
 	fx.global_position = Vector3(head.x, 0.005, head.z)
@@ -474,7 +501,7 @@ func _stain(at: Vector3, radius: float) -> void:
 		_stain_texture = ImageTexture.create_from_image(image)
 		_stain_material = StandardMaterial3D.new()
 		_stain_material.albedo_texture = _stain_texture
-		_stain_material.albedo_color = Color(0.33, 0.015, 0.02, 0.9)
+		_stain_material.albedo_color = Color(0.26, 0.01, 0.015, 0.85)
 		_stain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_stain_material.roughness = 0.35
 	var spot := MeshInstance3D.new()
@@ -487,7 +514,7 @@ func _stain(at: Vector3, radius: float) -> void:
 	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(spot)
 	_stains.append(spot)
-	if _stains.size() > 220:
+	if _stains.size() > 70:
 		(_stains.pop_front() as Node).queue_free()
 
 
@@ -495,14 +522,14 @@ func _stain(at: Vector3, radius: float) -> void:
 func _drip_blood(delta: float) -> void:
 	for n in 2:
 		var f := sim.fighters[n]
-		var flow := maxf(float(f.bleed[0]), float(f.bleed[1])) + maxf(float(f.face_blood["nose"]), float(f.face_blood["lip"])) * 0.5
+		var flow := maxf(float(f.bleed[0]), float(f.bleed[1]))       # an open, bleeding cut; nothing else drips
 		if flow < 12.0:
 			continue
 		_drip_wait[n] -= delta * (0.5 + flow / 40.0)
 		if _drip_wait[n] <= 0.0:
-			_drip_wait[n] = randf_range(0.5, 1.4)
+			_drip_wait[n] = randf_range(1.5, 4.0)
 			var head := rigs[n].head_point()
-			_stain(Vector3(head.x + randf_range(-0.12, 0.12), 0, head.z + randf_range(-0.12, 0.12)), randf_range(0.012, 0.03))
+			_stain(Vector3(head.x + randf_range(-0.12, 0.12), 0, head.z + randf_range(-0.12, 0.12)), randf_range(0.005, 0.012))
 
 
 func _push_conditions() -> void:
@@ -533,6 +560,7 @@ func _enter_corner() -> void:
 	if people != null:
 		people.round_card(sim.round_number + 1, sim.total_rounds)       # from the fight state, not the clock
 	referee.visible = false
+	referee.park_at = null
 	referee.counting_over = -1
 	referee.breaking = false
 	for n in 2:

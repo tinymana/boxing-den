@@ -135,6 +135,7 @@ func preferred_distance() -> float:
 	return lerpf(cfg.f("movement", "inside_distance", 0.6), arm_range() * 0.98, t)
 
 
+var fire := 0                     # ticks left of letting his hands go (an exchange, a big finish to the round)
 var foot_set := false            # feet planted (see BoxingAI._movement)
 var foot_ticks := 0
 
