@@ -33,13 +33,13 @@
   },
 
   "accuracy": {
-    "base_land": 0.36,
-    "rating_spread": 0.6,
+    "base_land": 0.25,
+    "rating_spread": 0.4,
     "min_land": 0.07,
     "max_land": 0.9,
     "counter_bonus": 0.12,
-    "open_during_windup": 0.1,
-    "open_during_recovery": 0.16,
+    "open_during_windup": 0.06,
+    "open_during_recovery": 0.1,
     "guard_bonus": 0.14,
     "hurt_defense_penalty": 0.3,
     "vision_defense_penalty": 0.25,
@@ -56,12 +56,12 @@
     "body_stamina_drain": 0.6,
     "body_stamina_max_drain": 0.12,
     "swelling_scale": 0.15,
-    "cut_chance": 0.02,
+    "cut_chance": 0.012,
     "cut_worsen_chance": 0.2,
     "cut_severity_min": 10,
     "cut_severity_max": 25,
-    "bleed_per_tick": 0.0006,
-    "bleed_on_hit": 5.0
+    "bleed_per_tick": 0.0004,
+    "bleed_on_hit": 1.2
   },
 
   "knockdown": {
@@ -99,9 +99,9 @@
   },
 
   "ai": {
-    "base_attack": 0.3,
-    "aggression_weight": 0.18,
-    "volume_weight": 0.2,
+    "base_attack": 0.28,
+    "aggression_weight": 0.15,
+    "volume_weight": 0.17,
     "conservation_weight": 0.15,
     "defense_weight": 0.1,
     "finish_bonus": 0.25,
@@ -114,8 +114,8 @@
     "clinch_hurt": 0.25,
     "clinch_ticks_min": 15,
     "clinch_ticks_max": 30,
-    "think_min": 2,
-    "think_max": 4
+    "think_min": 3,
+    "think_max": 5
   },
 
   "compliance": {
@@ -131,7 +131,7 @@
 
   "scoring": {
     "allow_even_rounds": true,
-    "even_threshold": 0.02,
+    "even_threshold": 0.012,
     "allow_10_8_without_knockdown": true,
     "dominant_threshold": 0.3,
     "min_round_score": 6

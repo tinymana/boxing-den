@@ -25,10 +25,10 @@ league all drive the same `FightSim` class.
 
 | Module | Folder | State |
 | --- | --- | --- |
-| Fight simulation | `sim/fight_sim.gd`, `fighter_state.gd`, `judge.gd` | Written, not yet run |
-| Boxing AI | `sim/boxing_ai.gd` | Written, not yet run |
+| Fight simulation | `sim/fight_sim.gd`, `fighter_state.gd`, `judge.gd` | Running, tested |
+| Boxing AI | `sim/boxing_ai.gd` | Running, tested |
 | Fighter database | `sim/fighter_profile.gd`, `data/fighters/` | Two hand-written fighters; generator later |
-| Corner rules | `corner/corner_effects.gd`, `fighter_dialogue.gd` | Written, not yet run |
+| Corner rules | `corner/corner_effects.gd`, `fighter_dialogue.gd` | Running, tested |
 | Corner minigames (UI) | `corner/` | Not started |
 | Animation controller | `presentation/` | Not started |
 | Broadcast presentation | `presentation/` | Not started |

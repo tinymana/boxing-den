@@ -17,8 +17,32 @@ Or, without a terminal: open `tests/dev_report.tscn` in the Godot editor and pre
 | --- | --- |
 | GDScript syntax (gdparse) on every script | Pass |
 | JSON data files parse | Pass |
-| `tests/run_tests.gd` | **Not run yet** |
-| `tools/headless_sim.gd` | **Not run yet** |
+| Simulation tests, run in the Godot 4.7.2 editor through `tests/dev_report.tscn` (2026-12-09) | **23 passed, 0 failed** |
+| 200-fight batch, same run | Completed in 53.8 s (3.7 fights/s in an editor debug run) |
+| Tests and batch after the first balance change | **Not run yet** |
+| Website in a headless browser at 1440 px and 390 px | No console errors, no horizontal overflow, corner demo plays through |
+| `blender/validate_and_export.py` | Not run against Blender yet |
+
+### Batch run 1 (before any tuning), seeds 1–200, three rounds
+
+| Measure | Result | Target |
+| --- | --- | --- |
+| Vale wins / Brask wins / draws | 47.5 % / 39.5 % / 13 % | 40–60 % each, draws under 10 % |
+| Doctor stoppages | 31.5 % | far too high |
+| KOs | 11.5 % | fine |
+| Knockdowns per fight | 0.34 | 0.3–0.7 |
+| Vale per round | 59 thrown, 36 landed (61 %) | connect rate too high |
+| Brask per round | 105 thrown, 25.5 landed (24 %) | volume too high |
+
+Measured tactic effects from the tests: "stay busy" 71.6 vs 38.3 punches thrown per round; "target the body"
+6.2 vs 2.1 body punches landed; "fight inside" 127 vs 83 pressure ticks.
+
+**Balance change 1** (in `data/balance.json`, not yet re-measured): lower base accuracy and rating spread, smaller
+openings while punching, lower attack rates and slower decisions, fewer cuts and much slower bleeding, narrower
+even-round band.
+
+Known issue: 3.7 fights/s is too slow for a 2,000-boxer world. The simulation needs its config lookups cached
+before the league milestone.
 
 ## Automated tests (`tests/run_tests.gd`)
 

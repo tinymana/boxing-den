@@ -14,9 +14,10 @@ First playable milestone, in progress. See `docs/ROADMAP.md` for exactly what ex
 
 | Area | State |
 | --- | --- |
-| Deterministic fight simulation, boxing AI, judges | Written, **not yet run** (see `docs/TEST_PLAN.md`) |
-| Corner effects, CPU corner, fighter dialogue logic | Written, **not yet run** |
-| Headless batch runner and automated tests | Written, **not yet run** |
+| Deterministic fight simulation, boxing AI, judges | Running; 23 of 23 tests pass in Godot 4.7.2; balance in progress |
+| Corner effects, CPU corner, fighter dialogue logic | Running, tested |
+| Batch runner and automated tests | Running (`tests/dev_report.tscn` in the editor) |
+| Launch website | First version in `website/` |
 | 3D ring, fighters, animation, broadcast camera | Not started |
 | Corner mode UI and minigames | Not started |
 | Menus and results screen | Not started |
