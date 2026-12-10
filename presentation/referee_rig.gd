@@ -24,6 +24,14 @@ var _facing := Vector3(0, 0, 1)
 var _side := 1.0
 var _moving := false
 var _waving := 0.0
+## When set (a Vector3), he walks there and waits instead of following the boxers:
+## the centre of the ring during introductions, beside the winner at the end.
+var park_at: Variant = null
+## Replay (see FighterRig): where he stood and what he was doing.
+var clock := 0.0
+var recording := false
+var _history: Array = []          # [time, model transform, clip, clip position]
+var _replaying := false
 var _floor := 0.019
 
 
@@ -41,9 +49,40 @@ func _ready() -> void:
 	_player.play("idle")
 
 
+func show_replay(time: float) -> void:
+	if _history.is_empty() or _model == null:
+		return
+	var index := 0
+	while index < _history.size() - 1 and float(_history[index + 1][0]) < time:
+		index += 1
+	var frame: Array = _history[index]
+	_replaying = true
+	_model.transform = frame[1]
+	if str(frame[2]) != "" and _player.has_animation(str(frame[2])):
+		_player.play(str(frame[2]), 0.0)
+		_player.seek(float(frame[3]), true)
+		_player.pause()
+
+
+func end_replay() -> void:
+	if _replaying:
+		_replaying = false
+		_player.play("idle")
+
+
 ## Called on every count of the referee.
 func count_beat() -> void:
 	pass
+
+
+## Breaking a clinch: a sharp one-arm signal as he steps them apart.
+func break_signal() -> void:
+	if _player == null or not _player.has_animation("wave_2") or _waving > 0.0:
+		return
+	_waving = 1.1
+	_player.speed_scale = 1.5
+	_player.play("wave_2", 0.15)
+	_player.seek(0.3, true)
 
 
 ## Waves the fight off: arms crossed overhead.
@@ -57,8 +96,12 @@ func wave_off() -> void:
 
 
 func _process(delta: float) -> void:
-	if _model == null or boxers.size() < 2:
+	if _model == null or boxers.size() < 2 or _replaying:
 		return
+	if recording:
+		_history.append([clock, _model.transform, _player.current_animation, _player.current_animation_position if _player.current_animation != "" else 0.0])
+		while float(_history[0][0]) < clock - FighterRig.HISTORY_SECONDS:
+			_history.pop_front()
 	if _waving > 0.0:
 		_waving -= delta
 		return
@@ -72,7 +115,10 @@ func _process(delta: float) -> void:
 
 	var goal := mid + across * _side * 1.9
 	var look := mid
-	if counting_over >= 0:
+	if park_at != null:
+		goal = park_at
+		look = (park_at as Vector3) + Vector3(0, 0, 4)
+	elif counting_over >= 0:
 		var down := boxers[counting_over].head_point()
 		down.y = 0.0
 		var other := boxers[1 - counting_over].head_point()

@@ -14,6 +14,10 @@ var _commentary: Label
 var _commentary_time := 0.0
 var _speed: Label
 var _camera_tag: Label
+var _reply_text := ""
+var _reply_event := ""
+var _reply_in := 0.0
+var _replay_tag: Label
 var _tape: Control
 var _root: Control
 var _lines: Dictionary = {}
@@ -53,6 +57,12 @@ func _ready() -> void:
 	_camera_tag.offset_left = 40.0
 	_camera_tag.offset_top = 34.0
 	_root.add_child(_camera_tag)
+	_replay_tag = UIKit.label("REPLAY", 44, UIKit.GOLD_HI, "label")
+	_replay_tag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_replay_tag.offset_left = -260.0
+	_replay_tag.offset_top = 96.0
+	_replay_tag.visible = false
+	_root.add_child(_replay_tag)
 
 	# Name plates, bottom corners.
 	for side in 2:
@@ -159,6 +169,10 @@ func camera_tag(text: String) -> void:
 	_camera_tag.text = text if text == "" else text + "   (0: DIRECTOR)"
 
 
+func replay_tag(show_it: bool) -> void:
+	_replay_tag.visible = show_it
+
+
 func banner(text: String, seconds: float = 1.6, color: Color = Color.WHITE) -> void:
 	_banner.text = text
 	_banner.add_theme_color_override("font_color", color)
@@ -171,15 +185,54 @@ func comment(event_id: String, attacker: String = "", defender: String = "", num
 	var now := Time.get_ticks_msec()
 	if not force and now - _last_comment_ms < 2600:
 		return
+	var text := _pick_line(event_id, attacker, defender, number)
+	if text == "":
+		return
+	_last_comment_ms = now
+	_say(event_id, text, force)
+	# The analyst often answers the call.
+	var reply_id := "result_reply" if event_id.begins_with("result_") else event_id + "_reply"
+	_reply_text = _pick_line(reply_id, attacker, defender, number) if _rng.randf() < 0.65 else ""
+	_reply_event = reply_id
+	_reply_in = 2.4
+
+
+## Says a line straight away, or after `delay` seconds. `values` fills {full}, {nick} and the like.
+func announce(event_id: String, values: Dictionary, delay: float = 0.0) -> void:
 	var options: Array = _lines.get(event_id, [])
 	if options.is_empty():
 		return
-	_last_comment_ms = now
-	var text := str(options[_rng.randi() % options.size()]).format({"a": attacker, "d": defender, "n": number})
+	var text := str(options[_rng.randi() % options.size()]).format(values)
+	if delay <= 0.0:
+		_last_comment_ms = Time.get_ticks_msec()
+		_say(event_id, text, true)
+		_reply_text = ""
+	else:
+		_reply_text = text
+		_reply_event = event_id
+		_reply_in = delay
+
+
+## Seconds since anything was last said (for filler lines in quiet spells).
+func quiet_for() -> float:
+	return float(Time.get_ticks_msec() - _last_comment_ms) / 1000.0
+
+
+func _pick_line(event_id: String, attacker: String, defender: String, number: int) -> String:
+	var options: Array = _lines.get(event_id, [])
+	if options.is_empty():
+		return ""
+	return str(options[_rng.randi() % options.size()]).format({"a": attacker, "d": defender, "w": attacker, "n": number})
+
+
+func _say(event_id: String, line: String, urgent: bool) -> void:
+	var analyst := line.begins_with("A|")
+	var ring := line.begins_with("R|")
+	var text := line.substr(2) if analyst or ring else line
 	_commentary.text = text
-	_commentary.modulate.a = 1.0
-	_commentary_time = 3.2
-	AudioEvents.commentary("commentary." + event_id, text)
+	_commentary.modulate = Color(0.78, 0.82, 0.9, 1.0) if analyst else (UIKit.GOLD_HI if ring else Color.WHITE)
+	_commentary_time = 6.0 if ring else 3.2
+	AudioEvents.commentary("commentary." + event_id + (".urgent" if urgent else ""), text)
 
 
 func show_tale_of_the_tape(a: FighterProfile, b: FighterProfile, rounds: int) -> void:
@@ -226,6 +279,12 @@ func hide_tale_of_the_tape() -> void:
 
 
 func _process(delta: float) -> void:
+	if _reply_text != "":
+		_reply_in -= delta
+		if _reply_in <= 0.0:
+			_say(_reply_event, _reply_text, false)
+			_reply_text = ""
+			_last_comment_ms = Time.get_ticks_msec()
 	if _banner_time > 0.0:
 		_banner_time -= delta
 		if _banner_time <= 0.4:

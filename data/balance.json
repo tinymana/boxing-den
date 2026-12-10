@@ -60,7 +60,7 @@
     "body_stamina_drain": 0.6,
     "body_stamina_max_drain": 0.12,
     "swelling_scale": 0.15,
-    "cut_chance": 0.012,
+    "cut_chance": 0.022,
     "cut_worsen_chance": 0.2,
     "cut_severity_min": 10,
     "cut_severity_max": 25,

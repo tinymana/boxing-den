@@ -9,7 +9,7 @@ extends Node3D
 ##
 ## Clip names and timings live in data/animation_map.json.
 
-enum Mode { STANCE, DOWN, SEATED, CLINCH, CELEBRATE, DEJECTED }
+enum Mode { STANCE, DOWN, SEATED, CLINCH, CELEBRATE, DEJECTED, SHOW }
 
 const MODEL_PATH := "res://assets/models/boxer_a.glb"     # first body; also carries the clip library
 const BODIES_PATH := "res://data/boxer_models.json"
@@ -80,6 +80,24 @@ var _react_left := 0.0
 var _down_stage := ""       # "", "fall", "down", "rise"
 var _down_timer := 0.0
 var _seat_drop := 0.0
+var _show_clip := ""
+var _show_loop := Vector2.ZERO           # when set, only this stretch of the clip repeats
+var _delta := 0.016
+var _clinch := 0.0                       # 0..1, how far into the clinch hold he is
+var _foot_lock: Array = [null, null]     # world position of each ankle while that foot is planted
+var _foot_slip: Array = [Vector3.ZERO, Vector3.ZERO]
+var _foot_blend: Array = [0.0, 0.0]
+const FOOT_BLEND := 0.14
+## Replay: the last few seconds of finished poses are kept so a knockdown can be shown again.
+const HISTORY_SECONDS := 7.0
+var clock := 0.0                         # set by the fight scene every frame
+var recording := false
+var _history: Array = []                 # [time, model transform, Array of bone global poses]
+var _replay: Array = []                  # the two frames being shown and the blend between them
+## Developer measure: metres a planted foot slid, and seconds it was planted.
+var foot_slide := 0.0
+var foot_planted_time := 0.0
+var _foot_seen: Array = [null, null]
 var _model_height := MODEL_HEIGHT
 var _floor := 0.0           # lowest point of the model's feet, in model space
 var _hips_scale := 1.0      # this body's leg length relative to the clips' body
@@ -198,6 +216,8 @@ func snap_to(pos: Vector3, look_at_point: Vector3) -> void:
 		_fwd = flat.normalized()
 	_sway = Vector3.ZERO
 	_sway_vel = Vector3.ZERO
+	_foot_lock = [null, null]
+	_foot_blend = [0.0, 0.0]
 	_place_model()
 
 
@@ -246,14 +266,38 @@ func react(result: String, side: int, damage: float, is_body: bool) -> void:
 			_sway_vel += Vector3(0.0, 0.0, -0.6)
 			if _punch.is_empty():
 				_play_reaction("block", 0.4)
-		"slipped":
-			_sway_vel += Vector3(-from_side * 3.4, -0.5, 0.0)
 		"parried":
 			_sway_vel += Vector3(-from_side * 1.0, 0.0, -0.3)
-		"ducked":
-			_sway_vel += Vector3(0.0, -3.4, 1.2)
-		"weaved":
-			_sway_vel += Vector3(-from_side * 2.6, -2.4, 0.6)
+		"slipped", "ducked", "weaved":
+			# Head movement from the motion-capture dodges; the spring lean only fills in
+			# when he is busy punching and cannot break off into a dodge.
+			if not (_punch.is_empty() and _play_evade(result)):
+				match result:
+					"slipped":
+						_sway_vel += Vector3(-from_side * 3.4, -0.5, 0.0)
+					"ducked":
+						_sway_vel += Vector3(0.0, -3.4, 1.2)
+					"weaved":
+						_sway_vel += Vector3(-from_side * 2.6, -2.4, 0.6)
+			elif result == "slipped":
+				_sway_vel += Vector3(-from_side * 1.6, 0.0, 0.0)
+
+
+## Plays the stretch of a dodge clip mapped to this kind of evasion.
+func _play_evade(kind: String) -> bool:
+	if mode != Mode.STANCE:
+		return false
+	var segment: Dictionary = (_map.get("evade", {}) as Dictionary).get(kind, {})
+	var clip := str(segment.get("clip", ""))
+	if clip == "" or not _player.has_animation(clip):
+		return false
+	var rate := float(segment.get("speed", 1.5))
+	_player.speed_scale = rate
+	_player.play(clip, 0.06)
+	_player.seek(float(segment["start"]), true)
+	_react_left = (float(segment["end"]) - float(segment["start"])) / rate
+	_base_clip = ""
+	return true
 
 
 func _play_reaction(group: String, seconds: float) -> void:
@@ -312,6 +356,26 @@ func sit(stool: Vector3, look_at_point: Vector3) -> void:
 	_place_model()
 
 
+## Plays a clip for show (warming up in the corner, a taunt for the camera).
+func perform(clip: String) -> void:
+	if not _player.has_animation(clip):
+		return
+	mode = Mode.SHOW
+	_show_clip = clip
+	_show_loop = Vector2.ZERO
+	_punch = {}
+	_react_left = 0.0
+	_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_player.speed_scale = 1.0
+
+
+## Walk-on: repeats the stretch of `clip` between two times (the strides of a walk).
+func walk_on(clip: String, from: float, to: float, rate: float) -> void:
+	perform(clip)
+	_show_loop = Vector2(from, to)
+	_player.speed_scale = rate
+
+
 func stand() -> void:
 	mode = Mode.STANCE
 	_down_stage = ""
@@ -328,11 +392,43 @@ func set_condition(cut_values: Array, bleed_values: Array, swelling_values: Arra
 	_apply_damage_visuals()
 
 
+## Shows the recorded pose at `time` instead of the live one. Returns false when nothing was recorded.
+func show_replay(time: float) -> bool:
+	if _history.is_empty():
+		return false
+	var index := 0
+	while index < _history.size() - 2 and float(_history[index + 1][0]) < time:
+		index += 1
+	var a: Array = _history[index]
+	var b: Array = _history[mini(index + 1, _history.size() - 1)]
+	var span := float(b[0]) - float(a[0])
+	_replay = [a, b, clampf((time - float(a[0])) / span, 0.0, 1.0) if span > 0.0001 else 0.0]
+	return true
+
+
+func end_replay() -> void:
+	_replay = []
+	_foot_lock = [null, null]
+
+
 func _process(delta: float) -> void:
+	if not _replay.is_empty():
+		var from: Transform3D = _replay[0][1]
+		_model.transform = from.interpolate_with(_replay[1][1], float(_replay[2]))
+		return
 	_time += delta
+	_delta = delta
 	var before := _root
+	_clinch = move_toward(_clinch, 1.0 if mode == Mode.CLINCH else 0.0, delta * 3.0)
 	if mode == Mode.STANCE or mode == Mode.CLINCH:
-		_root = _root.lerp(target_pos, 1.0 - exp(-14.0 * delta))
+		var goal := target_pos
+		if mode == Mode.CLINCH and opponent != null:
+			# Tied up: chest to chest, heads side by side.
+			var gap := opponent.target_pos - target_pos
+			if gap.length() > 0.05:
+				var toward := gap.normalized()
+				goal += toward * maxf(0.0, (gap.length() - 0.5) * 0.5) + Vector3(-toward.z, 0, toward.x) * 0.09
+		_root = _root.lerp(goal, 1.0 - exp(-(6.0 if mode == Mode.CLINCH else 14.0) * delta))
 	if delta > 0.0:
 		_velocity = _velocity.lerp((_root - before) / delta, 1.0 - exp(-8.0 * delta))
 	var want := face_point - _root
@@ -356,6 +452,10 @@ func _process(delta: float) -> void:
 			_play_base(str(_map.get("defeat", "")), 0.3)
 		Mode.DOWN:
 			_update_down(delta)
+		Mode.SHOW:
+			_play_base(_show_clip, 0.3)
+			if _show_loop.y > 0.0 and (_player.current_animation_position >= _show_loop.y or _player.current_animation_position < _show_loop.x):
+				_player.seek(_show_loop.x, true)
 
 
 func _frame() -> Transform3D:
@@ -400,10 +500,10 @@ func _update_stance(delta: float) -> void:
 	var moves: Dictionary = _map.get("move", {})
 	var choice := ""
 	var speed := 0.0
-	if absf(local.z) > 0.3 and absf(local.z) >= absf(local.x):
+	if absf(local.z) > 0.2 and absf(local.z) >= absf(local.x):
 		choice = "forward" if local.z > 0.0 else "back"
 		speed = absf(local.z)
-	elif absf(local.x) > 0.22:
+	elif absf(local.x) > 0.15:
 		choice = "left" if local.x > 0.0 else "right"
 		speed = absf(local.x)
 	if choice == "":
@@ -433,6 +533,14 @@ func _update_down(delta: float) -> void:
 func after_animation() -> void:
 	if _skel == null:
 		return
+	if not _replay.is_empty():
+		var before: Array = _replay[0][2]
+		var after: Array = _replay[1][2]
+		var blend := float(_replay[2])
+		for bone in before.size():
+			_skel.set_bone_global_pose(bone, (before[bone] as Transform3D).interpolate_with(after[bone], blend))
+		_track_points()
+		return
 	if _hips_scale != 1.0:
 		# The clips move the hips for the first body's leg length; fit them to this one.
 		var hips := _bone("Hips")
@@ -440,7 +548,110 @@ func after_animation() -> void:
 	if mode == Mode.STANCE:
 		_apply_sway()
 		_aim_punch()
+	if _clinch > 0.01:
+		_hold_clinch()
+	if mode == Mode.STANCE or mode == Mode.CLINCH:
+		_lock_feet()
+	else:
+		_foot_lock = [null, null]
+		_foot_blend = [0.0, 0.0]
 	_track_points()
+	if recording and (_history.is_empty() or clock > float(_history[-1][0]) + 0.012):
+		var poses: Array[Transform3D] = []
+		poses.resize(_skel.get_bone_count())
+		for bone in poses.size():
+			poses[bone] = _skel.get_bone_global_pose(bone)
+		_history.append([clock, _model.transform, poses])
+		while float(_history[0][0]) < clock - HISTORY_SECONDS:
+			_history.pop_front()
+
+
+## Clinch: he leans in and wraps both arms round the other boxer's body.
+func _hold_clinch() -> void:
+	if opponent == null:
+		return
+	var lean := Basis(Vector3(1, 0, 0), 0.3 * _clinch) * Basis(Vector3(0, 0, 1), sin(_time * 2.1) * 0.05 * _clinch)
+	for part: Array in [["Spine", 0.5], ["Spine2", 0.5]]:
+		var index := _bone(str(part[0]))
+		var pose := _skel.get_bone_global_pose(index)
+		_skel.set_bone_global_pose(index, Transform3D(Basis.IDENTITY.slerp(lean, float(part[1])) * pose.basis, pose.origin))
+	var to_model := _skel.global_transform.affine_inverse()
+	var their := opponent._frame().basis
+	var chest := opponent._chest_world
+	for side in 2:
+		var name := "Left" if side == 0 else "Right"
+		# My left arm goes round his right side, and the other way about.
+		var out := their.x * (-0.24 if side == 0 else 0.24) * _k
+		var target := to_model * (chest + out * 0.9 - their.z * 0.04 * _k + Vector3(0, (0.06 if side == 0 else -0.12) * _k, 0))
+		var upper := _bone(name + "Arm")
+		var lower := _bone(name + "ForeArm")
+		var hand := _bone(name + "Hand")
+		var shoulder := _skel.get_bone_global_pose(upper).origin
+		var elbow_now := _skel.get_bone_global_pose(lower).origin
+		var hand_now := _skel.get_bone_global_pose(hand).origin
+		var pole := (elbow_now - shoulder) + Vector3((1.0 if side == 0 else -1.0) * 0.3, -0.1, 0.0)
+		var solved := _ik(shoulder, target, shoulder.distance_to(elbow_now), elbow_now.distance_to(hand_now), pole)
+		_turn_toward(upper, elbow_now, solved[0], _clinch)
+		var elbow_new := _skel.get_bone_global_pose(lower).origin
+		var hand_after := _skel.get_bone_global_pose(hand).origin
+		_turn_toward(lower, hand_after, elbow_new + ((solved[1] as Vector3) - (solved[0] as Vector3)), _clinch)
+
+
+## Keeps a planted foot where it was put down while the body travels over it, so the
+## boots do not skate across the canvas. When the foot has been left too far behind it
+## takes a quick shuffle step to catch up, as a boxer does.
+func _lock_feet() -> void:
+	var world := _skel.global_transform
+	var to_model := world.affine_inverse()
+	for side in 2:
+		var name := "Left" if side == 0 else "Right"
+		var foot := _bone(name + "Foot")
+		var pose := _skel.get_bone_global_pose(foot)
+		var animated := world * pose.origin
+		var rest: Transform3D = _rest_g[P + name + "Foot"]
+		var planted := pose.origin.y < rest.origin.y + 0.06
+		var target := animated
+		if planted:
+			if _foot_lock[side] == null:
+				_foot_lock[side] = animated
+			var lock: Vector3 = _foot_lock[side]
+			lock.y = animated.y
+			if Vector2(lock.x - animated.x, lock.z - animated.z).length() > 0.17 * _k:
+				_foot_slip[side] = lock - animated
+				_foot_blend[side] = FOOT_BLEND
+				lock = animated
+				_foot_lock[side] = lock
+			target = lock
+		elif _foot_lock[side] != null:
+			_foot_slip[side] = (_foot_lock[side] as Vector3) - animated
+			(_foot_slip[side] as Vector3).y = 0.0
+			_foot_slip[side] = Vector3((_foot_slip[side] as Vector3).x, 0.0, (_foot_slip[side] as Vector3).z)
+			_foot_blend[side] = FOOT_BLEND
+			_foot_lock[side] = null
+		var blending := float(_foot_blend[side]) > 0.0
+		if float(_foot_blend[side]) > 0.0:
+			var left := float(_foot_blend[side]) / FOOT_BLEND
+			target += (_foot_slip[side] as Vector3) * smoothstep(0.0, 1.0, left)
+			if planted:
+				target.y += sin(left * PI) * 0.035 * _k
+			_foot_blend[side] = float(_foot_blend[side]) - _delta
+		var shown := target if not Game.has_arg("nofootlock") else animated
+		if planted and _foot_seen[side] != null and not blending:
+			foot_slide += Vector2(shown.x - (_foot_seen[side] as Vector3).x, shown.z - (_foot_seen[side] as Vector3).z).length()
+			foot_planted_time += _delta
+		_foot_seen[side] = shown if planted and not blending else null
+		if target.distance_to(animated) < 0.004 or Game.has_arg("nofootlock"):
+			continue
+		var upper := _bone(name + "UpLeg")
+		var lower := _bone(name + "Leg")
+		var hip := _skel.get_bone_global_pose(upper).origin
+		var knee_now := _skel.get_bone_global_pose(lower).origin
+		var solved := _ik(hip, to_model * target, hip.distance_to(knee_now), knee_now.distance_to(pose.origin), knee_now - hip)
+		_turn_toward(upper, knee_now, solved[0], 1.0)
+		var knee_new := _skel.get_bone_global_pose(lower).origin
+		_turn_toward(lower, _skel.get_bone_global_pose(foot).origin, solved[1], 1.0)
+		# The boot keeps the angle the clip gave it.
+		_skel.set_bone_global_pose(foot, Transform3D(pose.basis, _skel.get_bone_global_pose(foot).origin))
 
 
 func _bone(short_name: String) -> int:

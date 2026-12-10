@@ -1,0 +1,6 @@
+{
+  "_comment": "ElevenLabs voice ids chosen by the creative director (10 Dec 2026). Used by tools/generate_commentary.py. 'R|' lines in commentary.json are the ring announcer, 'A|' the colour commentator, everything else the main caller.",
+  "ring": "VIIsSMeIreuAAxz1QcTX",
+  "lead": "34lPwSZ54D8fWbX1aHzk",
+  "analyst": "vItZUgtAwH5NTIeIf5al"
+}

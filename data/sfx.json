@@ -1,0 +1,11 @@
+{
+  "_comment": "Sound effects the game asks for (AudioEvents.sfx ids) and the prompt used to generate each with ElevenLabs (tools/generate_sfx.py). 'seconds' is the length to generate. A file named <id>.mp3 in audio/sfx is played when present; <id>_2.mp3, <id>_3.mp3 are picked at random as variants.",
+  "bell": {"prompt": "A single loud boxing ring bell strike, bright metallic ding, arena reverb", "seconds": 2.0},
+  "final_bell": {"prompt": "Boxing ring bell rung three times quickly, metallic, arena reverb", "seconds": 3.0},
+  "punch_head": {"prompt": "A single hard boxing glove punch landing on a face, sharp leather smack, close microphone, no voice", "seconds": 0.6, "variants": 3},
+  "punch_body": {"prompt": "A single heavy boxing glove punch thudding into a torso, deep dull thump, close microphone, no voice", "seconds": 0.6, "variants": 2},
+  "punch_blocked": {"prompt": "A boxing glove punch hitting another boxing glove, muffled leather slap, close microphone", "seconds": 0.5, "variants": 2},
+  "knockdown": {"prompt": "A heavy body falling onto a boxing ring canvas, deep thud with a slight bounce of the ring floor", "seconds": 1.2},
+  "crowd_loop": {"prompt": "Large indoor arena crowd during a boxing match, steady murmur and scattered shouts, no music, no announcer", "seconds": 20.0, "loop": true},
+  "crowd_roar": {"prompt": "A huge arena crowd suddenly erupting in a roar and cheering at a knockdown in a boxing match, no music", "seconds": 5.0}
+}

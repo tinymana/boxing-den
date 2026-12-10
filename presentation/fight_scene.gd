@@ -4,7 +4,7 @@ extends Node3D
 ## HUD and commentary, and hands control to the corner between rounds.
 ## Nothing here changes a fight except through the corner API.
 
-enum State { INTRO, FIGHT, BELL, CORNER, FINISH }
+enum State { INTRO, FIGHT, BELL, CORNER, FINISH, REPLAY }
 
 const RESULTS_SCENE := "res://ui/results.tscn"
 
@@ -27,6 +27,25 @@ var _player := 0
 var _dev_camera := false
 var _dev_time := 0.0
 var _dev_stage := 0
+# Slow-motion replay of the last knockdown.
+const REPLAY_BEFORE := 1.5
+const REPLAY_AFTER := 1.5
+const REPLAY_SPEED := 0.4
+var _clock := 0.0
+const INTRO_FIRST := 4.5          # close-up of the first boxer
+const INTRO_SECOND := 10.0
+const AISLE_START := Vector3(0, -1.17, -11.6)     # tunnel mouth
+const AISLE_END := Vector3(0, -1.17, -5.4)        # foot of the ring steps
+const INTRO_WALK := 15.5           # both leave their corners
+var _intro_time := 0.0
+var _crowd: ShaderMaterial
+var _sfx: SfxPlayer
+var _crowd_heat := 0.0            # 0..1, how worked up the house is
+var _knock_time := -1.0           # when the knockdown waiting to be replayed happened
+var _replay_due := false
+var _replay_at := 0.0
+var _replay_end := 0.0
+var _after_replay := State.FIGHT
 const BLOOD_SPURT := "res://addons/blood_vfx/effects/stab_spurt.tscn"
 
 
@@ -84,6 +103,9 @@ func _ready() -> void:
 	hud = FightHud.new()
 	add_child(hud)
 	hud.set_names(sim.fighters[0].profile, sim.fighters[1].profile)
+	add_child(CommentaryVoice.new())
+	_sfx = SfxPlayer.new()
+	add_child(_sfx)
 	corner = CornerMode.new()
 	add_child(corner)
 	corner.finished.connect(_on_corner_finished)
@@ -112,19 +134,44 @@ func _ready() -> void:
 			_enter_corner()
 		return
 
+	_crowd = ring.get("crowd_material") as ShaderMaterial
 	hud.show_tale_of_the_tape(sim.fighters[0].profile, sim.fighters[1].profile, sim.total_rounds)
-	_timer = 3.5 if not Game.has_arg("skip-intro") else 0.1
+	if Game.has_arg("skip-intro"):
+		_intro_time = INTRO_WALK - 0.001
+	else:
+		# The boxers are still in the tunnel while the tale of the tape is shown.
+		for n in 2:
+			rigs[n].snap_to(_stool_spots[n] * 0.9, Vector3.ZERO)
+			rigs[n].visible = false
+		camera.director = false
+		camera.cut_to(BroadcastCamera.Shot.HIGH, 99999.0)
+		_crowd_heat = 0.7
+		hud.comment("intro", "", "", 0, true)
+		referee.park_at = Vector3(0, 0, -1.2)
 
 
 func _process(delta: float) -> void:
+	_clock += delta
+	_crowd_heat = maxf(0.0, _crowd_heat - delta * 0.12)
+	if _crowd != null:
+		_crowd.set_shader_parameter("excite", clampf(_crowd_heat, 0.0, 1.0))
+	if _sfx != null:
+		_sfx.crowd_level = _crowd_heat
+	for rig in rigs:
+		rig.clock = _clock
+		rig.recording = state == State.FIGHT
+	referee.clock = _clock
+	referee.recording = state == State.FIGHT
 	match state:
+		State.REPLAY:
+			_replay_at += delta * REPLAY_SPEED
+			for rig in rigs:
+				rig.show_replay(_replay_at)
+			referee.show_replay(_replay_at)
+			if _replay_at >= _replay_end or Input.is_action_just_pressed("ui_accept"):
+				_end_replay()
 		State.INTRO:
-			_timer -= delta
-			if _timer <= 0.0:
-				hud.hide_tale_of_the_tape()
-				sim.start_fight()
-				state = State.FIGHT
-				_handle_events()
+			_run_intro(delta)
 		State.FIGHT:
 			_run_fight(delta)
 		State.BELL:
@@ -141,6 +188,20 @@ func _process(delta: float) -> void:
 			if _timer <= 0.0 or Input.is_action_just_pressed("ui_accept"):
 				Game.last_result = sim.result
 				Game.goto(RESULTS_SCENE)
+	if Game.has_arg("footstats") and Engine.get_process_frames() % 300 == 0:
+		for rig in rigs:
+			print("FOOT slide %.2f m over %.1f s planted = %.3f m/s" % [rig.foot_slide, rig.foot_planted_time, rig.foot_slide / maxf(rig.foot_planted_time, 0.01)])
+	# Developer check: hold a clinch for three seconds at the given time.
+	if Game.has_arg("clinch"):
+		_dev_time += delta
+		var clinch_at := float(Game.arg("clinch"))
+		var held := _dev_time >= clinch_at and _dev_time < clinch_at + 3.0
+		if held != referee.breaking:
+			referee.breaking = held
+			if not held:
+				referee.break_signal()
+			for rig in rigs:
+				rig.mode = FighterRig.Mode.CLINCH if held else FighterRig.Mode.STANCE
 	# Developer check: force the knockdown and get-up animation without the simulation.
 	if Game.has_arg("knock"):
 		_dev_time += delta
@@ -155,6 +216,9 @@ func _process(delta: float) -> void:
 			_dev_stage = 2
 			rigs[0].get_up()
 			referee.counting_over = -1
+			if Game.has_arg("replay"):
+				_knock_time = _clock - 4.0
+				_start_replay(State.FIGHT)
 		elif _dev_stage == 2 and _dev_time >= at + 8.0:
 			_dev_stage = 3
 			referee.wave_off()
@@ -206,11 +270,21 @@ func _run_fight(delta: float) -> void:
 		rigs[n].hurt = f.is_hurt()
 		rigs[n].guarding = f.guarding
 	hud.update_from(sim, speed)
+	if hud.quiet_for() > 9.0:
+		hud.comment("lull")
+	if _replay_due and sim.phase != FightSim.Phase.FINISHED:
+		_start_replay(State.FIGHT)
+		return
 	if sim.phase == FightSim.Phase.FINISHED:
 		_finish_fight()
 	elif sim.phase == FightSim.Phase.BREAK and state == State.FIGHT:
 		state = State.BELL
 		_timer = 1.6
+
+
+func _name_values(index: int) -> Dictionary:
+	var who := sim.fighters[index].profile
+	return {"full": who.first_name + " " + who.last_name, "nick": who.nickname}
 
 
 func _surname(index: int) -> String:
@@ -238,10 +312,13 @@ func _handle_events() -> void:
 				hud.comment("clinch", _surname(int(ev["initiator"])), _surname(1 - int(ev["initiator"])))
 			"break":
 				referee.breaking = false
+				referee.break_signal()
 				for rig in rigs:
 					rig.mode = FighterRig.Mode.STANCE
 			"knockdown":
 				var who := int(ev["fighter"])
+				_knock_time = _clock
+				_crowd_heat = 1.2
 				rigs[who].knock_down()
 				referee.counting_over = who
 				_slow_motion = 1.3
@@ -259,11 +336,12 @@ func _handle_events() -> void:
 				hud.comment("getup", "", _surname(int(ev["fighter"])), 0, true)
 			"resume":
 				referee.counting_over = -1
+				_replay_due = _knock_time >= 0.0
 				if not _dev_camera:
 					camera.cut_to(BroadcastCamera.Shot.MAIN)
 			"round_end":
 				hud.banner("BELL", 1.4)
-				hud.comment("round_end", "", "", 0, true)
+				hud.comment("round_end", "", "", sim.round_number, true)
 				AudioEvents.sfx("bell", 1.0)
 
 
@@ -275,6 +353,8 @@ func _on_punch(ev: Dictionary) -> void:
 	var is_body := str(ev["target"]) == "body"
 	rigs[defender].react(result, int(ev["side"]), damage, is_body)
 	camera.note_punch(result == "landed", damage, defender)
+	if result == "landed":
+		_crowd_heat = minf(1.0, _crowd_heat + damage / 30.0)
 	if result == "landed" and not is_body:
 		# Blood only flies from a face that is already cut, or on the punch that opens it.
 		var bleeding: float = maxf(float(sim.fighters[defender].bleed[0]), float(sim.fighters[defender].bleed[1]))
@@ -384,11 +464,109 @@ func _on_corner_finished(towel: bool) -> void:
 
 # --- Ending -------------------------------------------------------------------
 
-func _finish_fight() -> void:
-	if state == State.FINISH:
+## Introductions: tale of the tape over the high wide, a look at each boxer in his corner,
+## then both walk out to the centre and the bell goes. Enter or Space skips it.
+func _run_intro(delta: float) -> void:
+	var before := _intro_time
+	_intro_time += delta
+	if Input.is_action_just_pressed("ui_accept"):
+		_intro_time = maxf(_intro_time, INTRO_WALK + 10.0)
+	var offset := sim.cfg.f("fight", "start_offset", 1.3)
+	var marks: Array[Vector3] = [Vector3(-offset, 0, 0), Vector3(offset, 0, 0)]
+	for n in 2:
+		var at: float = [INTRO_FIRST, INTRO_SECOND][n]
+		var until: float = [INTRO_SECOND, INTRO_WALK][n]
+		if before < at and _intro_time >= at and _intro_time < INTRO_WALK:
+			# Out of the tunnel and down the aisle, with the ring announcer's introduction.
+			hud.hide_tale_of_the_tape()
+			rigs[n].visible = true
+			rigs[n].walk_on("entry_1", 0.1, 1.6, 1.25)
+			hud.announce("ring_intro_first" if n == 0 else "ring_intro_second", _name_values(n))
+			_crowd_heat = 1.0
+		if _intro_time >= at and _intro_time < until and _intro_time < INTRO_WALK:
+			var along := clampf((_intro_time - at) / (until - at - 0.3), 0.0, 1.0)
+			var spot := AISLE_START.lerp(AISLE_END, along)
+			rigs[n].snap_to(spot, spot + Vector3(0, 0, 3))
+			if not _dev_camera:
+				camera.fixed_view(Vector3(1.5, -0.1, -4.9), rigs[n].head_point() - Vector3(0, 0.25, 0), 34.0)
+		if before < until and _intro_time >= until:
+			# He is in his corner by the time the cameras come back to the ring.
+			rigs[n].snap_to(_stool_spots[n] * 0.9, Vector3.ZERO)
+			rigs[n].perform("warming_up")
+	if before < INTRO_WALK and _intro_time >= INTRO_WALK:
+		hud.hide_tale_of_the_tape()
+		hud.banner("SECONDS OUT", 1.6)
+		for rig in rigs:
+			rig.stand()
+		if not _dev_camera:
+			camera.cut_to(BroadcastCamera.Shot.MAIN, 99999.0)
+	if _intro_time >= INTRO_WALK:
+		for rig in rigs:
+			rig.visible = true
+		var arrived := true
+		for n in 2:
+			var to_mark := marks[n] - rigs[n].target_pos
+			rigs[n].face_point = marks[1 - n]
+			if _intro_time >= INTRO_WALK + 8.0:
+				rigs[n].snap_to(marks[n], marks[1 - n])
+			elif to_mark.length() > 0.03:
+				rigs[n].target_pos += to_mark.limit_length(1.15 * delta)
+				arrived = false
+		if arrived:
+			if not _dev_camera:
+				camera.director = true
+				camera.cut_to(BroadcastCamera.Shot.MAIN)
+			referee.park_at = null
+			sim.start_fight()
+			state = State.FIGHT
+			_handle_events()
+
+
+## Shows the knockdown again in slow motion from ringside, then carries on with `next`.
+func _start_replay(next: State) -> void:
+	_replay_due = false
+	_replay_at = _knock_time - REPLAY_BEFORE
+	_replay_end = _knock_time + REPLAY_AFTER
+	_knock_time = -1.0
+	if not rigs[0].show_replay(_replay_at):
 		return
+	_after_replay = next
+	state = State.REPLAY
+	for rig in rigs:
+		rig.show_replay(_replay_at)
+	referee.show_replay(_replay_at)
+	hud.replay_tag(true)
+	hud.comment("replay", "", "", 0, true)
+	if not _dev_camera:
+		camera.director = false
+		camera.cut_to(BroadcastCamera.Shot.LOW, 99999.0)
+
+
+func _end_replay() -> void:
+	for rig in rigs:
+		rig.end_replay()
+	referee.end_replay()
+	hud.replay_tag(false)
+	if not _dev_camera:
+		camera.director = true
+		camera.cut_to(BroadcastCamera.Shot.MAIN)
+	_accumulator = 0.0
+	state = _after_replay
+	if state == State.FINISH:
+		state = State.FIGHT      # let _finish_fight run its normal course
+		_finish_fight()
+
+
+func _finish_fight() -> void:
+	if state == State.FINISH or state == State.REPLAY:
+		return
+	if _knock_time >= 0.0 and str(sim.result["method"]).contains("KO") and _clock - _knock_time < FighterRig.HISTORY_SECONDS - REPLAY_BEFORE:
+		_start_replay(State.FINISH)
+		if state == State.REPLAY:
+			return
 	state = State.FINISH
-	_timer = 6.0
+	_crowd_heat = 1.6
+	_timer = 12.0
 	hud.set_hud_visible(true)
 	var winner := int(sim.result["winner"])
 	var method := str(sim.result["method"])
@@ -401,11 +579,22 @@ func _finish_fight() -> void:
 		else:
 			rigs[n].mode = FighterRig.Mode.DEJECTED
 	if winner >= 0:
+		# The referee goes to the winner's side.
+		var beside := rigs[winner].target_pos + Vector3(0.9 if rigs[winner].target_pos.x < 0.0 else -0.9, 0, -0.2)
+		referee.park_at = Vector3(clampf(beside.x, -2.4, 2.4), 0, clampf(beside.z, -2.4, 2.4))
 		camera.close_up(winner, 30.0)
 		hud.banner(_surname(winner).to_upper() + " WINS", 5.0, UIKit.GOLD_HI)
 	else:
 		camera.cut_to(BroadcastCamera.Shot.MAIN)
 		hud.banner("DRAW", 5.0)
+	# The caller first, then the ring announcer with the official result.
+	if winner < 0:
+		hud.comment("result_draw", "", "", 0, true)
+		hud.announce("ring_result_draw", {}, 3.0)
+	else:
+		hud.comment("result_ko" if method.contains("KO") else "result_decision", _surname(winner), _surname(1 - winner), 0, true)
+		var official: String = {"UD": "ring_result_ud", "SD": "ring_result_sd", "MD": "ring_result_md"}.get(method, "ring_result_ko")
+		hud.announce(official, _name_values(winner), 3.0)
 	if method.contains("KO"):
 		referee.wave_off()
 	AudioEvents.sfx("final_bell", 1.0)

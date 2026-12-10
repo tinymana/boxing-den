@@ -87,3 +87,31 @@ Today only skin tone, trunks and glove colour vary.
 - Reference used for staging only (camera positions, framing, lighting): broadcast footage supplied by the
   creative director. No footage, graphics or logos from it are in the game.
 - Not done: slow-motion replays, reverse-angle camera, walk-ons, corner-team figures, judges/press row.
+
+## Motion, replays, walk-ons, sound (10 Dec 2026, second pass)
+
+- Feet: planted feet are held in place with leg IK and take a short shuffle step when left behind
+  (`FighterRig._lock_feet`). Measured in a headless run: about 0.01-0.05 m/s of slide while planted,
+  against 0.65-0.72 m/s before.
+- Slips, ducks and weaves now use stretches of the motion-capture dodge clips (`animation_map.json` "evade").
+- Clinch: boxers close up chest to chest and wrap their arms with IK; the referee signals the break.
+- Slow-motion replay of every knockdown from the ringside camera (`FightScene._start_replay`), using the
+  last 7 seconds of recorded poses.
+- Introductions: tale of the tape, each boxer walks out of the tunnel and down the aisle while the ring
+  announcer introduces him, then both come out of their corners for the bell. Enter skips.
+- Arena floor: clear square of floor round the ring behind a crowd barrier, straight floor rows, commentary
+  table (three seats) and three judges' tables, entrance tunnel, carpet and ring steps.
+- Crowd reacts: `excite` rises on clean shots, knockdowns and the result.
+- Announcers: `data/commentary.json` is a three-voice script (main caller, colour, ring announcer) and
+  `core/commentary_voice.gd` plays a recorded file for any line that has one. `tools/generate_commentary.py`
+  records them with ElevenLabs (voices in `data/voices.json`); about 4,500 characters for the current script.
+- Sound effects: `core/sfx_player.gd` plays `audio/sfx/<id>.mp3`; `tools/generate_sfx.py` makes them with
+  ElevenLabs from the prompts in `data/sfx.json`.
+- Cuts: `damage.cut_chance` 0.012 -> 0.022, so a boxer is cut in roughly half of three-round fights.
+
+### Planned, not built
+- Venues by career level, from small halls up to a Las Vegas casino arena, each with its own walk-on
+  (lights, music, entourage). The Vegas venue name is still to be chosen: it should be an invented name, not a
+  near-copy of a real casino's trademark.
+- Referee raising the winner's hand (needs a clip), corner teams, per-boxer entrance music.
+- Boxer generator (waiting on plain-kit bodies).

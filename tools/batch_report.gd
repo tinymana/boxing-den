@@ -13,6 +13,7 @@ static func run(fights: int, first_seed: int, rounds: int, id_a: String, id_b: S
 	var totals := [{}, {}]
 	var knockdowns := 0
 	var rounds_fought := 0
+	var fights_with_cut := 0
 	var started := Time.get_ticks_msec()
 
 	for n in fights:
@@ -29,6 +30,12 @@ static func run(fights: int, first_seed: int, rounds: int, id_a: String, id_b: S
 			label += " (%s)" % result["detail"]
 		methods[label] = int(methods.get(label, 0)) + 1
 		rounds_fought += int(result["round"])
+		var any_cut := false
+		for fighter in sim.fighters:
+			if float(fighter.cut[0]) > 0.0 or float(fighter.cut[1]) > 0.0:
+				any_cut = true
+		if any_cut:
+			fights_with_cut += 1
 		for side in 2:
 			knockdowns += int(result["knockdowns_suffered"][side])
 			var stats: Dictionary = result["stats"][side]
@@ -44,6 +51,7 @@ static func run(fights: int, first_seed: int, rounds: int, id_a: String, id_b: S
 	out.append("  Draws: %d (%.1f%%)" % [draws, 100.0 * float(draws) / float(fights)])
 	out.append("  Methods: %s" % str(methods))
 	out.append("  Knockdowns per fight: %.2f" % (float(knockdowns) / float(fights)))
+	out.append("  Fights in which a boxer was cut: %d (%.0f%%)" % [fights_with_cut, 100.0 * float(fights_with_cut) / float(fights)])
 	out.append("  Average rounds fought: %.2f" % (float(rounds_fought) / float(fights)))
 	for side in 2:
 		var t: Dictionary = totals[side]

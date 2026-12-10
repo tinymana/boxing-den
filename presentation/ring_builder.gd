@@ -6,18 +6,23 @@ extends RefCounted
 ## To be replaced by Blender assets.
 
 const PLATFORM_HEIGHT := 0.0   # the canvas sits at y = 0 so sim metres map 1:1
+const FLOOR_CLEAR := 7.4       # half-width of the clear floor round the ring (to the crowd barrier)
 const CROWD_SHADER := """
 shader_type spatial;
 // One spectator. UV.x marks the part (clothes, trousers, skin, hair); the batch gives each
 // person a clothes colour (COLOR) and a skin tone plus a sway phase (INSTANCE_CUSTOM).
+// excite: 0 = watching quietly, 1 = on their feet (set by the fight scene on big moments).
+uniform float excite = 0.0;
 varying vec3 tone;
 varying float phase;
 void vertex() {
 	tone = INSTANCE_CUSTOM.rgb;
 	phase = INSTANCE_CUSTOM.a;
 	float up = smoothstep(0.4, 1.3, VERTEX.y);
-	VERTEX.x += sin(TIME * (1.1 + phase) + phase * 40.0) * 0.02 * up;
-	VERTEX.y += max(0.0, sin(TIME * (2.0 + phase * 2.0) + phase * 17.0) - 0.6) * 0.06 * up;
+	float keen = clamp(excite * 1.6 - phase * 0.6, 0.0, 1.0);     // some people react sooner than others
+	VERTEX.x += sin(TIME * (1.1 + phase) + phase * 40.0) * (0.02 + 0.03 * keen) * up;
+	VERTEX.y += max(0.0, sin(TIME * (2.0 + phase * 2.0 + keen * 5.0) + phase * 17.0) - 0.6 + keen * 0.9) * (0.06 + 0.09 * keen) * up;
+	VERTEX.y += keen * 0.22 * smoothstep(0.2, 0.6, VERTEX.y);     // rising out of the seat
 }
 void fragment() {
 	vec3 c = COLOR.rgb;
@@ -103,7 +108,7 @@ static func build(parent: Node3D, ring_half: float, low_fx: bool = false) -> Dic
 		body.add_child(collider)
 
 	_branding(parent, half)
-	_house(parent, low_fx)
+	info["crowd_material"] = _house(parent, low_fx)
 
 	# Lighting rig: four warm spots over the ring, a cool rim, and a dim fill.
 	var spot_positions := [Vector3(-3.2, 7.5, -3.2), Vector3(3.2, 7.5, -3.2), Vector3(3.2, 7.5, 3.2), Vector3(-3.2, 7.5, 3.2)]
@@ -205,11 +210,12 @@ static func _text(parent: Node3D, text: String, font: Font, height: float, color
 
 ## The house: floor, raked stands, a few thousand simple spectators, a
 ## lighting truss over the ring and an LED ribbon round the top of the stands.
-static func _house(parent: Node3D, low_fx: bool) -> void:
+static func _house(parent: Node3D, low_fx: bool) -> ShaderMaterial:
 	var floor_y := -1.17
 	_box(parent, Vector3(70, 0.1, 70), Vector3(0, floor_y - 0.05, 0), _mat(Color("#070506"), 0.9))
-	var first_tier := 10.5
-	var last_row := 27.0
+	_box(parent, Vector3(FLOOR_CLEAR * 2.0, 0.02, FLOOR_CLEAR * 2.0), Vector3(0, floor_y + 0.005, 0), _mat(Color("#23262d"), 0.85))
+	var first_tier := 12.5
+	var last_row := 29.0
 	var row_step := 0.85
 	var rise := 0.42
 	var stand_height := (last_row - first_tier) / row_step * rise
@@ -232,7 +238,24 @@ static func _house(parent: Node3D, low_fx: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var seats: Array[Transform3D] = []
-	var radius := 5.4
+	var staff: Array[Transform3D] = []
+	# Floor seats: three straight rows on each side, behind the barrier. The square of
+	# floor between the barrier and the ring stays clear for the working people.
+	for side in 4:
+		var turn := float(side) * PI * 0.5
+		var out := Vector3(sin(turn), 0, cos(turn))
+		var along := Vector3(cos(turn), 0, -sin(turn))
+		for row in 3:
+			var depth := FLOOR_CLEAR + 0.55 + float(row) * 0.85
+			var span := depth - 0.3
+			var n := -span
+			while n <= span:
+				var at := out * depth + along * n + Vector3(0, floor_y, 0)
+				n += 0.62 if not low_fx else 0.75
+				if at.length() > first_tier - 0.8 or rng.randf() < 0.05 or _in_aisle(at):
+					continue
+				seats.append(Transform3D(Basis(Vector3.UP, atan2(-out.x, -out.z) + rng.randf_range(-0.2, 0.2)).scaled(Vector3(1, rng.randf_range(0.9, 1.12), 1)), at))
+	var radius := first_tier
 	while radius <= last_row:
 		var seat_y := floor_y + maxf(0.0, (radius - first_tier) / row_step + 1.0) * rise
 		var count := int(TAU * radius / (0.62 if not low_fx else 0.75))
@@ -242,7 +265,7 @@ static func _house(parent: Node3D, low_fx: bool) -> void:
 				continue       # empty seat
 			var angle := offset + TAU * float(n) / float(count)
 			var at := Vector3(cos(angle) * radius, seat_y, sin(angle) * radius)
-			var clear := true
+			var clear := not _in_aisle(at)
 			for platform in BroadcastCamera.PLATFORMS:
 				if Vector2(at.x - platform.x, at.z - platform.z).length() < 1.6:
 					clear = false
@@ -251,6 +274,9 @@ static func _house(parent: Node3D, low_fx: bool) -> void:
 			var facing := Basis(Vector3.UP, -angle - PI * 0.5 + rng.randf_range(-0.25, 0.25))
 			seats.append(Transform3D(facing.scaled(Vector3(1, rng.randf_range(0.9, 1.12), 1)), at))
 		radius += row_step
+	staff = _ringside(parent, floor_y, first_tier)
+	if Game.has_arg("nocrowd"):
+		seats.clear()       # developer switch: quicker test renders
 	# Blender-built spectators (blender/build_crowd.py): four seated poses, drawn in batches.
 	# Per person: clothes colour (instance colour), skin tone and a sway phase (custom data).
 	var crowd_scene := (load("res://assets/models/crowd.glb") as PackedScene).instantiate()
@@ -273,6 +299,8 @@ static func _house(parent: Node3D, low_fx: bool) -> void:
 			roll -= float(weights[pick])
 			pick += 1
 		(groups[pick] as Array).append(seat)
+	for seat in staff:
+		(groups[0] as Array).append(seat)     # commentators and judges sit and watch
 	for pose in mini(poses.size(), 4):
 		var members: Array = groups[pose]
 		var batch := MultiMesh.new()
@@ -283,7 +311,8 @@ static func _house(parent: Node3D, low_fx: bool) -> void:
 		batch.instance_count = members.size()
 		for n in members.size():
 			batch.set_instance_transform(n, members[n])
-			batch.set_instance_color(n, shirts[rng.randi() % shirts.size()])
+			var is_staff := pose == 0 and n >= members.size() - staff.size()
+			batch.set_instance_color(n, Color("#14161c") if is_staff else shirts[rng.randi() % shirts.size()])
 			var tone: Color = skins[rng.randi() % skins.size()]
 			batch.set_instance_custom_data(n, Color(tone.r, tone.g, tone.b, rng.randf()))
 		var people := MultiMeshInstance3D.new()
@@ -343,6 +372,90 @@ static func _house(parent: Node3D, low_fx: bool) -> void:
 		sign_text.shaded = false
 		sign_text.position = Vector3(sin(angle), 0, cos(angle)) * (last_row + 1.1) + Vector3(0, ribbon_y, 0)
 		sign_text.rotation = Vector3(0, angle + PI, 0)
+	return crowd_mat
+
+
+## True for seats that would block the walk-on aisle and tunnel on the far (-Z) side.
+static func _in_aisle(at: Vector3) -> bool:
+	return absf(at.x) < 2.3 and at.z < -FLOOR_CLEAR + 0.2 and at.z > -20.5
+
+
+## Everything at floor level round the ring: crowd barrier, the commentary table and the
+## three judges' tables, the entrance tunnel with its carpet, and ring steps.
+## Returns the seats of the people who work there.
+static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Array[Transform3D]:
+	var staff: Array[Transform3D] = []
+	var font := load("res://assets/fonts/barlow-condensed-latin-800-italic.woff2") as Font
+	var black := _mat(Color("#0b0b0d"), 0.6)
+	var gold := _mat(Color("#b08a3c"), 0.35, 0.8)
+	# Crowd barrier round the clear floor, open at the aisle.
+	for side in 4:
+		var turn := float(side) * PI * 0.5
+		var out := Vector3(sin(turn), 0, cos(turn))
+		var along := Vector3(cos(turn), 0, -sin(turn))
+		var pieces: Array = [[0.0, FLOOR_CLEAR * 2.0]]
+		if side == 2:
+			var part := FLOOR_CLEAR - 2.3
+			pieces = [[-(2.3 + part * 0.5), part], [2.3 + part * 0.5, part]]
+		for piece: Array in pieces:
+			var wall := _box(parent, Vector3(float(piece[1]), 1.0, 0.12), out * FLOOR_CLEAR + along * float(piece[0]) + Vector3(0, floor_y + 0.5, 0), black)
+			wall.rotation = Vector3(0, turn, 0)
+			var rail := _box(parent, Vector3(float(piece[1]), 0.05, 0.16), out * FLOOR_CLEAR + along * float(piece[0]) + Vector3(0, floor_y + 1.02, 0), gold)
+			rail.rotation = Vector3(0, turn, 0)
+
+	# Tables: commentary on the +X side (three seats), judges on the other three sides.
+	var tables: Array = [[Vector3(5.5, 0, 0.3), 3.4, 3], [Vector3(-5.5, 0, 0.0), 1.2, 1], [Vector3(2.2, 0, 5.5), 1.2, 1], [Vector3(-3.4, 0, -5.5), 1.2, 1]]
+	var screen := StandardMaterial3D.new()
+	screen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	screen.albedo_color = Color(0.35, 0.5, 0.75)
+	for table: Array in tables:
+		var at: Vector3 = table[0]
+		var width := float(table[1])
+		var toward := Vector3(-signf(at.x), 0, 0) if absf(at.x) > absf(at.z) else Vector3(0, 0, -signf(at.z))
+		var turn := atan2(toward.x, toward.z)
+		var top := _box(parent, Vector3(width, 0.06, 0.8), at + Vector3(0, floor_y + 0.76, 0), _mat(Color("#15161a"), 0.4))
+		top.rotation = Vector3(0, turn, 0)
+		var front := _box(parent, Vector3(width, 0.74, 0.05), at + toward * 0.38 + Vector3(0, floor_y + 0.37, 0), black)
+		front.rotation = Vector3(0, turn, 0)
+		var sign_text := _text(parent, "BOXING DEN" if width > 2.0 else "JUDGE", font, 0.3 if width > 2.0 else 0.2, Color("#d9b45a"))
+		sign_text.position = at + toward * 0.41 + Vector3(0, floor_y + 0.4, 0)
+		sign_text.rotation = Vector3(0, turn, 0)
+		var side_step := Vector3(toward.z, 0, -toward.x)
+		for seat in int(table[2]):
+			var shift := (float(seat) - float(int(table[2]) - 1) * 0.5) * 1.05
+			staff.append(Transform3D(Basis(Vector3.UP, turn), at - toward * 0.62 + side_step * shift + Vector3(0, floor_y, 0)))
+			if width > 2.0:
+				var monitor := _box(parent, Vector3(0.42, 0.26, 0.03), at + side_step * shift + toward * 0.15 + Vector3(0, floor_y + 0.95, 0), screen)
+				monitor.rotation = Vector3(0, turn, 0)
+
+	# Entrance: a tunnel in the far stand, a carpet down the aisle, steps up to the apron.
+	var mouth := -(first_tier - 0.5)
+	_box(parent, Vector3(4.4, 3.3, 8.0), Vector3(0, floor_y + 1.65, mouth - 4.0), _mat(Color("#050506"), 0.9))
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = Color(0.0, 0.0, 0.0)
+	_box(parent, Vector3(3.2, 2.7, 0.05), Vector3(0, floor_y + 1.35, mouth + 0.03), dark)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1.0, 0.78, 0.35)
+	_box(parent, Vector3(0.12, 2.8, 0.1), Vector3(-1.66, floor_y + 1.4, mouth + 0.06), glow)
+	_box(parent, Vector3(0.12, 2.8, 0.1), Vector3(1.66, floor_y + 1.4, mouth + 0.06), glow)
+	_box(parent, Vector3(3.44, 0.12, 0.1), Vector3(0, floor_y + 2.8, mouth + 0.06), glow)
+	var arch := _text(parent, "BOXING DEN", font, 0.42, Color("#ffcf6a"))
+	arch.shaded = false
+	arch.position = Vector3(0, floor_y + 3.05, mouth + 0.07)
+	_box(parent, Vector3(2.6, 0.02, absf(mouth) - 3.7), Vector3(0, floor_y + 0.01, (mouth - 3.7) * 0.5), _mat(Color("#4a0c10"), 0.95))
+	for step in 3:
+		_box(parent, Vector3(1.3, 0.3, 0.34), Vector3(0, floor_y + 0.15 + 0.3 * float(step), -4.75 + 0.34 * float(step)), black)
+	var walk_light := SpotLight3D.new()
+	walk_light.position = Vector3(0, 6.5, -6.0)
+	parent.add_child(walk_light)
+	walk_light.look_at(Vector3(0, floor_y, -9.5))
+	walk_light.spot_range = 20.0
+	walk_light.spot_angle = 26.0
+	walk_light.light_energy = 5.0
+	walk_light.light_color = Color(1.0, 0.93, 0.8)
+	return staff
 
 
 ## A corner stool, returned so the fight scene can show or hide it.

@@ -21,7 +21,7 @@ const NAMES := {Shot.MAIN: "MAIN", Shot.HIGH: "HIGH WIDE", Shot.LOW: "RINGSIDE",
 const PICKABLE: Array[Shot] = [Shot.MAIN, Shot.LOW, Shot.HIGH, Shot.OVERHEAD, Shot.POST, Shot.CLOSE]
 const LIVE: Array[Shot] = [Shot.MAIN, Shot.HIGH, Shot.LOW, Shot.OVERHEAD, Shot.POST, Shot.CLOSE]
 ## Long-lens positions in the stands, one per side of the ring.
-const PLATFORMS: Array[Vector3] = [Vector3(0, 2.9, 12.0), Vector3(0, 2.9, -12.0), Vector3(12.0, 2.9, 0), Vector3(-12.0, 2.9, 0)]
+const PLATFORMS: Array[Vector3] = [Vector3(0, 2.9, 12.0), Vector3(-4.5, 2.9, -12.0), Vector3(12.0, 2.9, 0), Vector3(-12.0, 2.9, 0)]
 
 var subjects: Array[FighterRig] = []
 var shot: Shot = Shot.MAIN

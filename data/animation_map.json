@@ -29,6 +29,11 @@
     "body_big":    ["big_stomach_hit", "big_rib_hit", "big_side_hit", "big_kidney_hit"],
     "block":       ["center_block_1", "right_block", "left_block_1"]
   },
+  "evade": {
+    "ducked":  {"clip": "dodging",   "start": 0.16, "end": 0.9, "speed": 1.5},
+    "weaved":  {"clip": "dodging",   "start": 1.2,  "end": 2.1, "speed": 1.6},
+    "slipped": {"clip": "dodging_1", "start": 0.18, "end": 0.9, "speed": 1.8}
+  },
   "knockdown": {
     "fall": "receiving_a_big_uppercut",
     "fall_seconds": 0.75,
