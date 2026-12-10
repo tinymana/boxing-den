@@ -205,7 +205,7 @@ var _clinch := 0.0                       # 0..1, how far into the clinch hold he
 var _foot_lock: Array = [null, null]     # world position of each ankle while that foot is planted
 var _foot_slip: Array = [Vector3.ZERO, Vector3.ZERO]
 var _foot_blend: Array = [0.0, 0.0]
-const FOOT_BLEND := 0.14
+const FOOT_BLEND := 0.17
 ## Replay: the last few seconds of finished poses are kept so a knockdown can be shown again.
 const HISTORY_SECONDS := 7.0
 var clock := 0.0                         # set by the fight scene every frame
@@ -847,10 +847,18 @@ func _lock_feet() -> void:
 				_foot_lock[side] = animated
 			var lock: Vector3 = _foot_lock[side]
 			lock.y = animated.y
-			if Vector2(lock.x - animated.x, lock.z - animated.z).length() > 0.17 * _k:
-				_foot_slip[side] = lock - animated
+			# Left behind by the travelling body: take a step. One foot at a time, and the
+			# foot lands a little ahead of where the body is going, so the feet lead the
+			# man instead of trailing out behind him in a wide split (which also bends
+			# the ankle to an angle no ankle goes).
+			var behind := Vector2(lock.x - animated.x, lock.z - animated.z).length()
+			var other_stepping := float(_foot_blend[1 - side]) > 0.0
+			if behind > 0.24 * _k or (behind > 0.1 * _k and not other_stepping):
+				var lead := Vector3(_velocity.x, 0.0, _velocity.z).limit_length(1.2) * 0.1
+				var landing := animated + lead
+				_foot_slip[side] = lock - landing
 				_foot_blend[side] = FOOT_BLEND
-				lock = animated
+				lock = landing
 				_foot_lock[side] = lock
 			target = lock
 		elif _foot_lock[side] != null:
@@ -864,7 +872,7 @@ func _lock_feet() -> void:
 			var left := float(_foot_blend[side]) / FOOT_BLEND
 			target += (_foot_slip[side] as Vector3) * smoothstep(0.0, 1.0, left)
 			if planted:
-				target.y += sin(left * PI) * 0.035 * _k
+				target.y += sin(left * PI) * 0.05 * _k
 			_foot_blend[side] = float(_foot_blend[side]) - _delta
 		var shown := target if not Game.has_arg("nofootlock") else animated
 		if planted and _foot_seen[side] != null and not blending:
@@ -882,7 +890,8 @@ func _lock_feet() -> void:
 		var knee_new := _skel.get_bone_global_pose(lower).origin
 		_turn_toward(lower, _skel.get_bone_global_pose(foot).origin, solved[1], 1.0)
 		# The boot keeps the angle the clip gave it.
-		_skel.set_bone_global_pose(foot, Transform3D(pose.basis, _skel.get_bone_global_pose(foot).origin))
+		var carried := _skel.get_bone_global_pose(foot)
+		_skel.set_bone_global_pose(foot, Transform3D(Basis(pose.basis.get_rotation_quaternion().slerp(carried.basis.get_rotation_quaternion(), 0.35)).scaled(pose.basis.get_scale()), carried.origin))
 
 
 func _bone(short_name: String) -> int:

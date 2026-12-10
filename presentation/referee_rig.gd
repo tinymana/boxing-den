@@ -189,14 +189,20 @@ func _process(delta: float) -> void:
 	elif breaking:
 		goal = mid + across * _side * 0.8
 	else:
-		# Pick the side that keeps him inside the ropes and needs the shorter walk.
-		var other_side := mid - across * _side * ROOM
-		var limit := ring_half - 0.5
-		var goal_out := maxf(absf(goal.x), absf(goal.z)) > limit
-		var other_out := maxf(absf(other_side.x), absf(other_side.z)) > limit
-		if (goal_out and not other_out) or (goal_out == other_out and _pos.distance_to(other_side) + 1.2 < _pos.distance_to(goal)):
-			_side = -_side
-			goal = other_side
+		# Where to stand: try places all round the two boxers at his working distance and
+		# take the best one inside the ropes: side-on to them, clear of both, not far to walk.
+		var limit := ring_half - 0.45
+		var along := line.normalized() if line.length() > 0.05 else Vector3(1, 0, 0)
+		var best_score := -1e9
+		for angle: float in [90.0, -90.0, 65.0, -65.0, 115.0, -115.0, 40.0, -40.0, 140.0, -140.0]:
+			var spot := mid + along.rotated(Vector3.UP, deg_to_rad(angle)) * ROOM
+			var over := maxf(maxf(absf(spot.x), absf(spot.z)) - limit, 0.0)
+			spot = Vector3(clampf(spot.x, -limit, limit), 0.0, clampf(spot.z, -limit, limit))
+			var room := minf(spot.distance_to(a), spot.distance_to(b))
+			var score := -absf(absf(angle) - 90.0) * 0.012 - over * 2.5 - _pos.distance_to(spot) * 0.22 + minf(room, ROOM - 0.6) * 1.2
+			if score > best_score:
+				best_score = score
+				goal = spot
 	var limit_all := ring_half - 0.35
 	goal = Vector3(clampf(goal.x, -limit_all, limit_all), 0.0, clampf(goal.z, -limit_all, limit_all))
 
@@ -207,7 +213,8 @@ func _process(delta: float) -> void:
 		var from_mid := _pos - mid
 		var range_now := from_mid.length()
 		var side_on := absf(from_mid.normalized().dot(line.normalized())) if line.length() > 0.05 and range_now > 0.05 else 0.0
-		var good := range_now > ROOM - 0.75 and range_now < ROOM + 1.3 and side_on < 0.78
+		var nearest := minf(_pos.distance_to(a), _pos.distance_to(b))
+		var good := nearest > 1.55 and range_now < ROOM + 1.3 and side_on < 0.8
 		_out_of_place = 0.0 if good else _out_of_place + delta
 		if _out_of_place < 0.7:
 			goal = _pos                   # happy where he is: stand and watch
