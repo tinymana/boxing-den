@@ -114,11 +114,11 @@ func settle(boxer: int, corner: Vector3) -> void:
 
 
 ## Between rounds: one of the ring-card girls walks a lap of the ring with the next round's number.
-func round_card(next_round: int) -> void:
-	if _girls.is_empty():
+func round_card(next_round: int, scheduled_rounds: int) -> void:
+	if _girls.is_empty() or next_round > scheduled_rounds:
 		return
 	_card_girl = _girls[next_round % _girls.size()]
-	_card_girl.show_card("ROUND %d" % next_round)
+	_card_girl.show_card(next_round, scheduled_rounds)
 	_card_girl.walk_speed = 1.0
 	var lap: Array[Vector3] = [Vector3(-1.9, 0, 1.9), Vector3(1.9, 0, 1.9), Vector3(1.9, 0, -1.9), Vector3(-1.9, 0, -1.9)]
 	_card_girl.stand_at(lap[3], Vector3(0, 0, 1))
@@ -128,7 +128,7 @@ func round_card(next_round: int) -> void:
 func clear_card() -> void:
 	if _card_girl == null:
 		return
-	_card_girl.show_card("")
+	_card_girl.show_card(0)
 	_card_girl.stand_at(_girl_spot(_girls.find(_card_girl)), Vector3(1, 0, -0.4))
 	_card_girl = null
 

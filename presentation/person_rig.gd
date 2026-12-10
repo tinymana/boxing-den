@@ -11,6 +11,7 @@ const P := "mixamorig_"
 
 var hold_card := false           # both arms straight up, holding the round card
 var walk_speed := 1.25
+const CARD_HEIGHT := 0.8          # metres
 
 var _model: Node3D
 var _skel: Skeleton3D
@@ -119,34 +120,35 @@ func is_walking() -> bool:
 	return not _path.is_empty()
 
 
-## Gives her a round card to hold overhead (or takes it away with an empty text).
-func show_card(text: String) -> void:
-	hold_card = text != ""
+## Gives her the round card for `round_number` to hold overhead. The card is the supplied
+## artwork (assets/ui/round_cards), shown at its own proportions with its transparency.
+## Round 0, or a round beyond the scheduled distance, takes the card away.
+func show_card(round_number: int, scheduled_rounds: int = 12) -> void:
+	var path := "res://assets/ui/round_cards/round_%02d.png" % round_number
+	hold_card = round_number >= 1 and round_number <= mini(scheduled_rounds, 12) and ResourceLoader.exists(path)
 	if _card == null and hold_card:
 		_card = Node3D.new()
 		add_child(_card)
-		var board := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.7, 0.46, 0.02)
-		board.mesh = mesh
-		var white := StandardMaterial3D.new()
-		white.albedo_color = Color(0.95, 0.94, 0.9)
-		board.material_override = white
-		_card.add_child(board)
 		for face: float in [1.0, -1.0]:
-			var number := Label3D.new()
-			number.name = "Front" if face > 0.0 else "Back"
-			number.font = UIKit.font("display")
-			number.font_size = 120
-			number.pixel_size = 0.0022
-			number.modulate = Color(0.45, 0.05, 0.05)
-			number.position = Vector3(0, 0, 0.012 * face)
-			number.rotation = Vector3(0, 0.0 if face > 0.0 else PI, 0)
-			_card.add_child(number)
+			var side := MeshInstance3D.new()
+			side.name = "Front" if face > 0.0 else "Back"
+			var quad := QuadMesh.new()
+			quad.size = Vector2(CARD_HEIGHT * 256.0 / 456.0, CARD_HEIGHT)      # the artwork is 256 x 456
+			side.mesh = quad
+			var material := StandardMaterial3D.new()
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			material.alpha_scissor_threshold = 0.5
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.albedo_color = Color(0.92, 0.92, 0.92)
+			side.material_override = material
+			side.position = Vector3(0, 0, 0.004 * face)
+			side.rotation = Vector3(0, 0.0 if face > 0.0 else PI, 0)       # readable from both sides, never mirrored
+			_card.add_child(side)
 	if _card != null:
 		_card.visible = hold_card
-		for side: String in ["Front", "Back"]:
-			(_card.get_node(side) as Label3D).text = text
+		if hold_card:
+			for side: String in ["Front", "Back"]:
+				((_card.get_node(side) as MeshInstance3D).material_override as StandardMaterial3D).albedo_texture = load(path) as Texture2D
 
 
 func _process(delta: float) -> void:
@@ -202,4 +204,4 @@ func after_animation() -> void:
 			_skel.set_bone_global_pose(fore, Transform3D(Basis(Quaternion(fore_now, Vector3(sx * 0.05, 1.0, 0.0).normalized())) * fore_pose.basis, fore_pose.origin))
 			hands += _skel.get_bone_global_pose(hand).origin
 		if _card != null:
-			_card.global_transform = Transform3D(_model.global_transform.basis.orthonormalized(), _skel.global_transform * (hands * 0.5 + Vector3(0, 0.2, 0)))
+			_card.global_transform = Transform3D(_model.global_transform.basis.orthonormalized(), _skel.global_transform * (hands * 0.5) + Vector3(0, CARD_HEIGHT * 0.42, 0))

@@ -48,6 +48,15 @@ func _test_generated_boxers() -> void:
 			diamonds += 1
 			gifted = gifted and int(made["potential"]) >= 90 and int((made["attributes"] as Dictionary)[str(made["gift"])]) >= 88
 	_check(diamonds >= 15 and diamonds <= 70 and gifted, "diamonds in the rough are rare and have one elite gift", "(%d in 1000)" % diamonds)
+	var cards := true
+	for n in range(1, 13):
+		cards = cards and ResourceLoader.exists("res://assets/ui/round_cards/round_%02d.png" % n)
+	_check(cards, "all twelve round cards are present")
+	var distances := true
+	for rounds: int in [4, 6, 8, 10, 12]:
+		var long_fight := FightSetup.create("vale", "brask", 3, rounds).run_to_end()
+		distances = distances and int(long_fight["scheduled_rounds"]) == rounds and int(long_fight["round"]) <= rounds
+	_check(distances, "fights of 4, 6, 8, 10 and 12 rounds run to a result")
 	var result := FightSetup.create("gen:7", "gen:8", 5, 3).run_to_end()
 	_check(result.has("winner") and str(result["method"]) != "", "two generated boxers can fight to a result", "(%s)" % str(result["method"]))
 

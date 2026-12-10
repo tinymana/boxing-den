@@ -160,3 +160,13 @@ Today only skin tone, trunks and glove colour vary.
 - Crowd audio: supplied stadium recordings used for the crowd bed (looped), roars and a chant; kept out of the
   public repo with the blood add-on.
 - 28 of the 42 "audience - entourage" models are not processed yet.
+
+## Round cards and sponsor boards (10 Dec 2026, sixth pass)
+
+- The 12 supplied round cards (`assets/ui/round_cards`) are carried overhead by a ring-card girl during each
+  corner break: a two-sided card at the artwork's own 256:456 proportions with its transparency, chosen from
+  the fight's next round, never beyond the scheduled distance. Tests cover 4, 6, 8, 10 and 12-round fights.
+- Sponsor boards (`assets/ads`, supplied artwork): on the apron skirt either side of the Boxing Den board, along
+  the inside of the crowd barrier, on the commentary table, and as LED strips round the top of the stands.
+  Never stretched: each board is as wide as its artwork needs.
+- Tests: 30 checks.

@@ -36,10 +36,10 @@ func _ready() -> void:
 				2: person.sit_at(Vector3(x, 0, -5.0), Vector3(0.6, 0, 1))
 				3:
 					person.stand_at(Vector3(x, 0, -7.5), Vector3(0, 0, 1))
-					person.show_card("ROUND 2")
+					person.show_card(1 + n % 12)
 	var cam := Camera3D.new()
-	cam.position = Vector3(float(ids.size() - 1) * 0.75, 6.0, 16.0)
+	cam.position = Vector3(float(ids.size() - 1) * 0.75, 2.4, -3.2)
 	add_child(cam)
-	cam.look_at(Vector3(float(ids.size() - 1) * 0.75, 0.8, -3.5))
+	cam.look_at(Vector3(float(ids.size() - 1) * 0.75, 1.5, -7.5))
 	cam.fov = 62.0
 	cam.current = true

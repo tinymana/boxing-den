@@ -6,6 +6,9 @@ extends RefCounted
 ## To be replaced by Blender assets.
 
 const PLATFORM_HEIGHT := 0.0   # the canvas sits at y = 0 so sim metres map 1:1
+## Sponsor boards (assets/ads): the studio's own games and invented boxing-world brands.
+const SPONSORS := ["capy_kart", "siege_infinity", "battle_mage", "arena_50", "mutant_city", "gamblers_league", "greyhound_owners_club", "friday_night_dynasty", "southpaw_tires", "daily_count", "mutant_city_skyline"]
+const RIBBON_ADS := ["ribbon_arena_50", "ribbon_mutant_city", "ribbon_gamblers_league", "ribbon_greyhound_owners_club"]
 const FLOOR_CLEAR := 7.4       # half-width of the clear floor round the ring (to the crowd barrier)
 const CROWD_SHADER := """
 shader_type spatial;
@@ -167,14 +170,19 @@ static func build(parent: Node3D, ring_half: float, low_fx: bool = false) -> Dic
 ## Ring branding: the game's own name on the canvas and the apron skirt.
 static func _branding(parent: Node3D, half: float) -> void:
 	var font := load("res://assets/fonts/barlow-condensed-latin-800-italic.woff2") as Font
+	var sponsor := 0
 	for side in 4:
-		var skirt := _text(parent, "BOXING DEN", font, 0.75, Color("#d9b45a"))
 		var turn := float(side) * PI * 0.5
-		skirt.position = Vector3(sin(turn), 0, cos(turn)) * (half + 0.03) + Vector3(0, -0.5, 0)
-		skirt.rotation = Vector3(0, turn, 0)
-		var small := _text(parent, "TINY MANA STUDIOS", font, 0.22, Color("#e8e2d0"))
-		small.position = Vector3(sin(turn), 0, cos(turn)) * (half + 0.03) + Vector3(0, -0.93, 0)
-		small.rotation = Vector3(0, turn, 0)
+		var out := Vector3(sin(turn), 0, cos(turn))
+		var along := Vector3(cos(turn), 0, -sin(turn))
+		if _board(parent, "boxing_den_board", out * (half + 0.035) + Vector3(0, -0.5, 0), 0.92, out, false) == null:
+			var skirt := _text(parent, "BOXING DEN", font, 0.75, Color("#d9b45a"))
+			skirt.position = out * (half + 0.03) + Vector3(0, -0.5, 0)
+			skirt.rotation = Vector3(0, turn, 0)
+		# a sponsor either side of the logo
+		for shift: float in [-2.45, 2.45]:
+			_board(parent, str(SPONSORS[sponsor % SPONSORS.size()]), out * (half + 0.035) + along * shift + Vector3(0, -0.5, 0), 0.56, out, false)
+			sponsor += 1
 
 
 ## Artwork printed flat on the canvas, reading upright from the main camera side (+Z).
@@ -210,6 +218,31 @@ static func _prop(parent: Node3D, model: String, at: Vector3, height: float, fac
 	node.position = at
 	node.rotation = Vector3(0, atan2(facing.x, facing.z), 0)
 	return node
+
+
+## A sponsor board from assets/ads: `height` metres tall, as wide as the artwork needs (never
+## stretched), centred at `at` and facing along `facing`. Returns null if the file is missing.
+static func _board(parent: Node3D, ad: String, at: Vector3, height: float, facing: Vector3, lit_screen: bool, brightness: float = 1.0) -> MeshInstance3D:
+	var path := "res://assets/ads/%s.jpg" % ad
+	if not ResourceLoader.exists(path):
+		return null
+	var texture := load(path) as Texture2D
+	var board := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(height * float(texture.get_width()) / float(texture.get_height()), height)
+	board.mesh = quad
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = texture
+	material.albedo_color = Color(brightness, brightness, brightness)
+	material.roughness = 0.7
+	if lit_screen:
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED       # an LED screen makes its own light
+	board.material_override = material
+	board.position = at
+	board.rotation = Vector3(0, atan2(facing.x, facing.z), 0)
+	board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(board)
+	return board
 
 
 static func _text(parent: Node3D, text: String, font: Font, height: float, color: Color) -> Label3D:
@@ -387,10 +420,13 @@ static func _house(parent: Node3D, low_fx: bool) -> ShaderMaterial:
 	var font := load("res://assets/fonts/barlow-condensed-latin-800-italic.woff2") as Font
 	for n in 12:
 		var angle := TAU * float(n) / 12.0
-		var sign_text := _text(parent, "BOXING DEN" if n % 2 == 0 else "CHAMPIONS ARE BUILT", font, 1.1, Color("#ffcf6a"))
-		sign_text.shaded = false
-		sign_text.position = Vector3(sin(angle), 0, cos(angle)) * (last_row + 1.1) + Vector3(0, ribbon_y, 0)
-		sign_text.rotation = Vector3(0, angle + PI, 0)
+		var inward := -Vector3(sin(angle), 0, cos(angle))
+		var strip := str(RIBBON_ADS[n % RIBBON_ADS.size()])
+		if _board(parent, strip, -inward * (last_row + 1.05) + Vector3(0, ribbon_y, 0), 1.22, inward, true, 0.75) == null:
+			var sign_text := _text(parent, "BOXING DEN" if n % 2 == 0 else "CHAMPIONS ARE BUILT", font, 1.1, Color("#ffcf6a"))
+			sign_text.shaded = false
+			sign_text.position = -inward * (last_row + 1.1) + Vector3(0, ribbon_y, 0)
+			sign_text.rotation = Vector3(0, angle + PI, 0)
 	return crowd_mat
 
 
@@ -408,6 +444,7 @@ static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Arra
 	var black := _mat(Color("#0b0b0d"), 0.6)
 	var gold := _mat(Color("#b08a3c"), 0.35, 0.8)
 	# Crowd barrier round the clear floor, open at the aisle.
+	var board := 3
 	for side in 4:
 		var turn := float(side) * PI * 0.5
 		var out := Vector3(sin(turn), 0, cos(turn))
@@ -421,6 +458,12 @@ static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Arra
 			wall.rotation = Vector3(0, turn, 0)
 			var rail := _box(parent, Vector3(float(piece[1]), 0.05, 0.16), out * FLOOR_CLEAR + along * float(piece[0]) + Vector3(0, floor_y + 1.02, 0), gold)
 			rail.rotation = Vector3(0, turn, 0)
+			# Sponsor boards along the inside of the barrier, facing the ring and the cameras.
+			var count := int(float(piece[1]) / 3.0)
+			for n in count:
+				var shift := float(piece[0]) + (float(n) - float(count - 1) * 0.5) * (float(piece[1]) / float(count))
+				_board(parent, str(SPONSORS[board % SPONSORS.size()]), out * (FLOOR_CLEAR - 0.075) + along * shift + Vector3(0, floor_y + 0.5, 0), 0.9, -out, false)
+				board += 1
 
 	# Tables: commentary on the +X side (three seats), judges on the other three sides.
 	var tables: Array = [[Vector3(5.5, 0, 0.3), 3.4, 3], [Vector3(-5.5, 0, 0.0), 1.2, 1], [Vector3(2.2, 0, 5.5), 1.2, 1], [Vector3(-3.4, 0, -5.5), 1.2, 1]]
@@ -442,9 +485,10 @@ static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Arra
 			top.rotation = Vector3(0, turn, 0)
 		var front := _box(parent, Vector3(width, 0.74, 0.05), at + toward * 0.38 + Vector3(0, floor_y + 0.37, 0), black)
 		front.rotation = Vector3(0, turn, 0)
-		var sign_text := _text(parent, "BOXING DEN" if width > 2.0 else "JUDGE", font, 0.3 if width > 2.0 else 0.2, Color("#d9b45a"))
-		sign_text.position = at + toward * 0.41 + Vector3(0, floor_y + 0.4, 0)
-		sign_text.rotation = Vector3(0, turn, 0)
+		if width <= 2.0 or _board(parent, "boxing_den_board", at + toward * 0.41 + Vector3(0, floor_y + 0.37, 0), 0.7, toward, false) == null:
+			var sign_text := _text(parent, "BOXING DEN" if width > 2.0 else "JUDGE", font, 0.3 if width > 2.0 else 0.2, Color("#d9b45a"))
+			sign_text.position = at + toward * 0.41 + Vector3(0, floor_y + 0.4, 0)
+			sign_text.rotation = Vector3(0, turn, 0)
 		for seat in int(table[2]):
 			var shift := (float(seat) - float(int(table[2]) - 1) * 0.5) * 1.05
 			staff.append(Transform3D(Basis(Vector3.UP, turn), at - toward * 0.62 + side_step * shift + Vector3(0, floor_y, 0)))

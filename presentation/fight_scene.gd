@@ -438,7 +438,7 @@ func _enter_corner() -> void:
 	state = State.CORNER
 	_push_conditions()
 	if people != null:
-		people.round_card(sim.round_number + 1)
+		people.round_card(sim.round_number + 1, sim.total_rounds)       # from the fight state, not the clock
 	referee.visible = false
 	referee.counting_over = -1
 	referee.breaking = false
