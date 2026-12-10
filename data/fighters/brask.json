@@ -1,0 +1,23 @@
+{
+  "id": "brask",
+  "first_name": "Teodor",
+  "last_name": "Brask",
+  "nickname": "Furnace",
+  "nationality": "Fictional — Ironhaven",
+  "age": 29,
+  "height_cm": 175,
+  "weight_kg": 72.5,
+  "reach_cm": 175,
+  "stance": "orthodox",
+  "style": "swarmer",
+  "personality": "fiery",
+  "record": {"wins": 17, "losses": 3, "draws": 1, "kos": 12},
+  "appearance": {"skin": "#d9a37c", "trunks": "#6e1414", "trim": "#e8e2d0", "gloves": "#16161a"},
+  "attributes": {
+    "punch_power": 80, "hand_speed": 68, "accuracy": 66, "combination": 78,
+    "footwork": 66, "balance": 72, "reflexes": 64, "defense": 60,
+    "chin": 82, "body_durability": 80, "stamina": 82, "recovery": 74,
+    "ring_intelligence": 62, "discipline": 54, "aggression": 86, "composure": 60,
+    "confidence": 76, "heart": 88, "coachability": 56, "adaptability": 58
+  }
+}

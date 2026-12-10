@@ -1,0 +1,41 @@
+{
+  "_comment": "Fighting styles. 'tendencies' use the same nine keys as corner tactics, each -1..+1. 'punch_mix' weights are relative. Only out_boxer and swarmer are tuned for the first playable; the rest are listed in docs/ROADMAP.md.",
+  "out_boxer": {
+    "label": "Out-boxer",
+    "tendencies": {
+      "aggression": -0.3,
+      "punch_volume": 0.1,
+      "target": 0.5,
+      "distance": 0.85,
+      "defense": 0.5,
+      "counter": 0.35,
+      "conservation": 0.2,
+      "ko_urgency": -0.3,
+      "ring_position": -0.6
+    },
+    "punch_mix": {
+      "jab": 5.0, "cross": 2.6, "lead_hook": 0.8, "rear_hook": 0.3,
+      "lead_uppercut": 0.2, "rear_uppercut": 0.3,
+      "body_jab": 0.8, "body_cross": 0.5, "body_hook": 0.2
+    }
+  },
+  "swarmer": {
+    "label": "Swarmer",
+    "tendencies": {
+      "aggression": 0.7,
+      "punch_volume": 0.7,
+      "target": -0.2,
+      "distance": -0.8,
+      "defense": -0.2,
+      "counter": -0.3,
+      "conservation": -0.4,
+      "ko_urgency": 0.3,
+      "ring_position": 0.8
+    },
+    "punch_mix": {
+      "jab": 2.0, "cross": 1.5, "lead_hook": 2.6, "rear_hook": 1.6,
+      "lead_uppercut": 1.0, "rear_uppercut": 1.2,
+      "body_jab": 0.5, "body_cross": 0.9, "body_hook": 2.2
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "vale",
+  "first_name": "Marcus",
+  "last_name": "Vale",
+  "nickname": "The Surgeon",
+  "nationality": "Fictional — Port Calder",
+  "age": 27,
+  "height_cm": 185,
+  "weight_kg": 72.5,
+  "reach_cm": 191,
+  "stance": "orthodox",
+  "style": "out_boxer",
+  "personality": "calm",
+  "record": {"wins": 14, "losses": 1, "draws": 0, "kos": 5},
+  "appearance": {"skin": "#8d5a3b", "trunks": "#16161a", "trim": "#b08d3c", "gloves": "#6e1414"},
+  "attributes": {
+    "punch_power": 58, "hand_speed": 80, "accuracy": 82, "combination": 66,
+    "footwork": 84, "balance": 74, "reflexes": 80, "defense": 79,
+    "chin": 62, "body_durability": 60, "stamina": 76, "recovery": 68,
+    "ring_intelligence": 83, "discipline": 80, "aggression": 40, "composure": 78,
+    "confidence": 70, "heart": 66, "coachability": 78, "adaptability": 72
+  }
+}

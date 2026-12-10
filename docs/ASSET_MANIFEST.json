@@ -1,0 +1,315 @@
+{
+  "_comment": "Every asset the game needs and its real state. status: missing | placeholder_planned | placeholder | in_progress | final. Nothing here is final.",
+  "version": 1,
+  "assets": [
+    {
+      "id": "RIG_Boxer",
+      "category": "rig",
+      "description": "Standard humanoid boxer skeleton",
+      "status": "missing"
+    },
+    {
+      "id": "boxer_base",
+      "category": "character",
+      "description": "Base boxer body with proportion blend shapes",
+      "status": "placeholder_planned",
+      "note": "First playable will use primitive-shape fighters built in code. Not a production asset."
+    },
+    {
+      "id": "heads",
+      "category": "character",
+      "description": "Head and face variations",
+      "status": "missing"
+    },
+    {
+      "id": "hair",
+      "category": "character",
+      "description": "Hairstyles and facial hair",
+      "status": "missing"
+    },
+    {
+      "id": "gloves",
+      "category": "wearable",
+      "description": "Boxing gloves",
+      "status": "missing"
+    },
+    {
+      "id": "trunks",
+      "category": "wearable",
+      "description": "Trunks",
+      "status": "missing"
+    },
+    {
+      "id": "boots",
+      "category": "wearable",
+      "description": "Boots",
+      "status": "missing"
+    },
+    {
+      "id": "mouthguards",
+      "category": "wearable",
+      "description": "Mouthguards",
+      "status": "missing"
+    },
+    {
+      "id": "robes",
+      "category": "wearable",
+      "description": "Robes",
+      "status": "missing"
+    },
+    {
+      "id": "tattoos",
+      "category": "material",
+      "description": "Tattoo decals",
+      "status": "missing"
+    },
+    {
+      "id": "M_Skin",
+      "category": "material",
+      "description": "Skin with sweat, bruise, swelling and cut parameters",
+      "status": "missing"
+    },
+    {
+      "id": "ring",
+      "category": "environment",
+      "description": "Boxing ring: canvas, ropes, posts, apron, stools",
+      "status": "placeholder_planned",
+      "note": "First playable will build the ring from primitives in code."
+    },
+    {
+      "id": "arena",
+      "category": "environment",
+      "description": "Arena shell, crowd, lighting rig",
+      "status": "missing"
+    },
+    {
+      "id": "A_Orth_Idle_Stance",
+      "category": "animation",
+      "description": "Orthodox idle stance",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_South_Idle_Stance",
+      "category": "animation",
+      "description": "Southpaw idle stance",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Move_Forward",
+      "category": "animation",
+      "description": "Step forward",
+      "status": "missing"
+    },
+    {
+      "id": "A_Any_Move_Back",
+      "category": "animation",
+      "description": "Step back",
+      "status": "missing"
+    },
+    {
+      "id": "A_Any_Move_Left",
+      "category": "animation",
+      "description": "Lateral step left",
+      "status": "missing"
+    },
+    {
+      "id": "A_Any_Move_Right",
+      "category": "animation",
+      "description": "Lateral step right",
+      "status": "missing"
+    },
+    {
+      "id": "A_Any_Move_Pivot",
+      "category": "animation",
+      "description": "Pivot",
+      "status": "missing"
+    },
+    {
+      "id": "A_Orth_Punch_Jab",
+      "category": "animation",
+      "description": "Jab",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Orth_Punch_Cross",
+      "category": "animation",
+      "description": "Cross",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Orth_Punch_LeadHook",
+      "category": "animation",
+      "description": "Lead hook",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Orth_Punch_RearHook",
+      "category": "animation",
+      "description": "Rear hook",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Orth_Punch_LeadUppercut",
+      "category": "animation",
+      "description": "Lead uppercut",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Orth_Punch_RearUppercut",
+      "category": "animation",
+      "description": "Rear uppercut",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Orth_Punch_BodyJab",
+      "category": "animation",
+      "description": "Body jab",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Orth_Punch_BodyCross",
+      "category": "animation",
+      "description": "Body cross",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Orth_Punch_BodyHook",
+      "category": "animation",
+      "description": "Body hook",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Orth_Combo_*",
+      "category": "animation",
+      "description": "Punch combinations (blended from single punches at first)",
+      "status": "missing"
+    },
+    {
+      "id": "A_Any_Def_Block",
+      "category": "animation",
+      "description": "Block",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Def_Slip",
+      "category": "animation",
+      "description": "Slip",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Def_Parry",
+      "category": "animation",
+      "description": "Parry",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Def_Duck",
+      "category": "animation",
+      "description": "Duck",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Def_Weave",
+      "category": "animation",
+      "description": "Weave",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Hit_HeadLight",
+      "category": "animation",
+      "description": "Hit reaction, head, light",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Hit_HeadHeavy",
+      "category": "animation",
+      "description": "Hit reaction, head, heavy",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Hit_Body",
+      "category": "animation",
+      "description": "Hit reaction, body",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Clinch_Hold",
+      "category": "animation",
+      "description": "Clinch",
+      "status": "missing"
+    },
+    {
+      "id": "A_Any_Down_Knockdown",
+      "category": "animation",
+      "description": "Knockdown",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Down_KnockoutFall",
+      "category": "animation",
+      "description": "Knockout fall",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Down_GetUp",
+      "category": "animation",
+      "description": "Getting up",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Corner_Sit",
+      "category": "animation",
+      "description": "Sitting on the corner stool",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Corner_SitBreathe",
+      "category": "animation",
+      "description": "Heavy breathing on the stool",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    },
+    {
+      "id": "A_Any_Show_Entrance",
+      "category": "animation",
+      "description": "Ring entrance",
+      "status": "missing"
+    },
+    {
+      "id": "A_Any_Show_Victory",
+      "category": "animation",
+      "description": "Victory celebration",
+      "status": "missing"
+    },
+    {
+      "id": "A_Any_Show_Defeat",
+      "category": "animation",
+      "description": "Defeat reaction",
+      "status": "missing",
+      "note": "First playable will pose placeholder fighters in code instead of using authored clips."
+    }
+  ]
+}
