@@ -13,6 +13,7 @@ var _banner_time := 0.0
 var _commentary: Label
 var _commentary_time := 0.0
 var _speed: Label
+var _camera_tag: Label
 var _tape: Control
 var _root: Control
 var _lines: Dictionary = {}
@@ -47,6 +48,11 @@ func _ready() -> void:
 	_speed.offset_left = -220.0
 	_speed.offset_top = 34.0
 	_root.add_child(_speed)
+	_camera_tag = UIKit.label("", 22, UIKit.MUTE, "label")
+	_camera_tag.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_camera_tag.offset_left = 40.0
+	_camera_tag.offset_top = 34.0
+	_root.add_child(_camera_tag)
 
 	# Name plates, bottom corners.
 	for side in 2:
@@ -146,6 +152,11 @@ func update_from(sim: FightSim, speed: float) -> void:
 		_score.text = "BROADCAST CARD  %d - %d" % [card.total(0), card.total(1)]
 	else:
 		_score.text = ""
+
+
+## Shows which camera the player has taken; empty when the director has it.
+func camera_tag(text: String) -> void:
+	_camera_tag.text = text if text == "" else text + "   (0: DIRECTOR)"
 
 
 func banner(text: String, seconds: float = 1.6, color: Color = Color.WHITE) -> void:

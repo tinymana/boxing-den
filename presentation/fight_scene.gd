@@ -27,6 +27,7 @@ var _player := 0
 var _dev_camera := false
 var _dev_time := 0.0
 var _dev_stage := 0
+const BLOOD_SPURT := "res://addons/blood_vfx/effects/stab_spurt.tscn"
 
 
 func _ready() -> void:
@@ -37,7 +38,7 @@ func _ready() -> void:
 	speed = float(Game.arg("speed", "1"))
 
 	var half := sim.cfg.f("fight", "ring_half_size", 2.9)
-	RingBuilder.build(self, half, Game.has_arg("lowfx"))
+	var ring := RingBuilder.build(self, half, Game.has_arg("lowfx"))
 	var seat := half - 0.55
 	_stool_spots = [Vector3(-seat, 0, -seat), Vector3(seat, 0, seat)]
 	for n in 2:
@@ -63,16 +64,21 @@ func _ready() -> void:
 	add_child(camera)
 	camera.subjects = rigs
 	camera.current = true
-	camera.cut_to(BroadcastCamera.Shot.WIDE)
+	camera.rope_at = float(ring["rope_at"])
+	camera.cut_to(BroadcastCamera.Shot.MAIN)
+	if Game.has_arg("shot"):
+		# Developer view: lock one broadcast camera (0 main, 1 ringside, 2 high, 3 overhead, 4 post, 5 close-up).
+		camera.select(int(Game.arg("shot")))
+		_dev_camera = true
 	if Game.has_arg("cam"):
 		# Developer view: a fixed camera for checking the rigs.
-		camera.auto_cut = false
+		camera.director = false
 		var parts := Game.arg("cam").split(",")
 		if parts.size() >= 6:
 			camera.fixed_view(Vector3(float(parts[0]), float(parts[1]), float(parts[2])), Vector3(float(parts[3]), float(parts[4]), float(parts[5])), 40.0)
 		else:
 			camera.ringside_radius = float(parts[0])
-			camera.cut_to(BroadcastCamera.Shot.RINGSIDE)
+			camera.cut_to(BroadcastCamera.Shot.ORBIT, 99999.0)
 		_dev_camera = true
 
 	hud = FightHud.new()
@@ -166,6 +172,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			speed = minf(speed * 2.0, 16.0)
 		KEY_BRACKETLEFT:
 			speed = maxf(speed * 0.5, 0.5)
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			if state == State.FIGHT:
+				hud.camera_tag("CAM %d  %s" % [event.keycode - KEY_0, camera.select(event.keycode - KEY_1)])
+		KEY_0, KEY_C:
+			if state == State.FIGHT:
+				camera.director = true
+				camera.cut_to(BroadcastCamera.Shot.MAIN)
+				hud.camera_tag("")
 		KEY_ESCAPE:
 			Game.goto("res://ui/main_menu.tscn")
 
@@ -210,6 +224,7 @@ func _handle_events() -> void:
 				hud.banner("ROUND %d" % sim.round_number, 1.6)
 				hud.comment("round_start", "", "", sim.round_number, true)
 				AudioEvents.sfx("bell", 1.0)
+				camera.establish()
 			"punch_start":
 				var punch := sim.cfg.punch(str(ev["punch"]))
 				var windup := float(ev["windup"]) * FightSim.TICK_SECONDS / maxf(speed, 0.3)
@@ -231,7 +246,7 @@ func _handle_events() -> void:
 				referee.counting_over = who
 				_slow_motion = 1.3
 				if not _dev_camera:
-					camera.close_up(who, 9.0)
+					camera.knockdown(who)
 				hud.banner("DOWN!", 1.8, UIKit.BLOOD)
 				hud.comment("knockdown", _surname(int(ev["by"])), _surname(who), 0, true)
 				AudioEvents.sfx("knockdown", 1.0)
@@ -245,7 +260,7 @@ func _handle_events() -> void:
 			"resume":
 				referee.counting_over = -1
 				if not _dev_camera:
-					camera.cut_to(BroadcastCamera.Shot.WIDE)
+					camera.cut_to(BroadcastCamera.Shot.MAIN)
 			"round_end":
 				hud.banner("BELL", 1.4)
 				hud.comment("round_end", "", "", 0, true)
@@ -259,6 +274,12 @@ func _on_punch(ev: Dictionary) -> void:
 	var damage := float(ev["damage"])
 	var is_body := str(ev["target"]) == "body"
 	rigs[defender].react(result, int(ev["side"]), damage, is_body)
+	camera.note_punch(result == "landed", damage, defender)
+	if result == "landed" and not is_body:
+		# Blood only flies from a face that is already cut, or on the punch that opens it.
+		var bleeding: float = maxf(float(sim.fighters[defender].bleed[0]), float(sim.fighters[defender].bleed[1]))
+		if bool(ev["cut"]) or bleeding > 8.0 or Game.has_arg("blood"):
+			_blood(defender, attacker, clampf(0.35 + bleeding / 80.0 + damage / 30.0, 0.3, 1.0))
 	if result == "landed":
 		AudioEvents.sfx("punch_body" if is_body else "punch_head", damage)
 		if bool(ev["hurt"]):
@@ -273,6 +294,30 @@ func _on_punch(ev: Dictionary) -> void:
 		AudioEvents.sfx("punch_blocked", damage)
 	elif result != "missed" and randf() < 0.08:
 		hud.comment("evade", _surname(attacker), _surname(defender))
+
+
+## A short spurt of blood off the defender's face, thrown the way the punch was travelling,
+## leaving spots on the canvas. Uses the Blood & Gore VFX add-on when it is installed
+## (addons/blood_vfx is a paid asset and is not in the repository).
+func _blood(defender: int, attacker: int, strength: float) -> void:
+	if not ResourceLoader.exists(BLOOD_SPURT):
+		return
+	var head := rigs[defender].head_point()
+	var away := head - rigs[attacker].head_point()
+	away.y = 0.0
+	if away.length() < 0.05:
+		return
+	var fx := (load(BLOOD_SPURT) as PackedScene).instantiate() as Node3D
+	fx.set("props", false)
+	fx.set("height", head.y)
+	fx.set("amount", 0.35 + 0.5 * strength)
+	fx.set("force", 0.45 + 0.4 * strength)
+	fx.set("size", 0.8)
+	fx.set("stain_time", 90.0)
+	fx.set("free_when_finished", true)
+	add_child(fx)
+	fx.global_position = Vector3(head.x, 0.005, head.z)
+	fx.look_at(fx.global_position - away.normalized(), Vector3.UP)   # the add-on throws blood along +Z
 
 
 func _push_conditions() -> void:
@@ -324,7 +369,10 @@ func _on_corner_finished(towel: bool) -> void:
 		var f := sim.fighters[n]
 		var other := sim.fighters[1 - n]
 		rigs[n].snap_to(Vector3(f.pos.x, 0, f.pos.y), Vector3(other.pos.x, 0, other.pos.y))
-	camera.cut_to(BroadcastCamera.Shot.WIDE)
+	if not _dev_camera:
+		camera.director = true
+	hud.camera_tag("")
+	camera.cut_to(BroadcastCamera.Shot.MAIN)
 	_accumulator = 0.0
 	if sim.is_finished():
 		_handle_events()
@@ -356,7 +404,7 @@ func _finish_fight() -> void:
 		camera.close_up(winner, 30.0)
 		hud.banner(_surname(winner).to_upper() + " WINS", 5.0, UIKit.GOLD_HI)
 	else:
-		camera.cut_to(BroadcastCamera.Shot.WIDE)
+		camera.cut_to(BroadcastCamera.Shot.MAIN)
 		hud.banner("DRAW", 5.0)
 	if method.contains("KO"):
 		referee.wave_off()

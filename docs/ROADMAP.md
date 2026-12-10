@@ -72,3 +72,18 @@ Today only skin tone, trunks and glove colour vary.
 - Referee rebuilt the same way with his own clips: idle, walk, count, wave-off.
 - Not a generator yet: four fixed bodies. Still needed: kit and skin recolouring per body, hair/face
   variation, body-size morphs.
+
+## Broadcast pass (10 Dec 2026)
+
+- `presentation/broadcast_camera.gd` rewritten as a set of broadcast cameras with a director: MAIN (long lens
+  from a platform in the stands, tightens when they trade), HIGH WIDE (round start), RINGSIDE (apron operator,
+  through the ropes), OVERHEAD, CORNER POST, CLOSE-UP (long-lens single after a big shot), and a low shot on a
+  knockdown. Keys 1-6 take a camera by hand, 0 or C gives it back to the director.
+- Arena: raked stands, about 4,000 Blender-built spectators in four poses (`blender/build_crowd.py`,
+  `assets/models/crowd.glb`) with a red house wash, lighting truss, LED ribbon, haze.
+- Canvas: Boxing Den logo in the centre, Tiny Mana Studios logo in the four corners, apron skirt lettering.
+- Blood: `fight_scene._blood()` uses the paid Blood & Gore VFX add-on when `addons/blood_vfx` is present. The
+  add-on's licence forbids redistribution, so it is git-ignored and must be copied into the project by hand.
+- Reference used for staging only (camera positions, framing, lighting): broadcast footage supplied by the
+  creative director. No footage, graphics or logos from it are in the game.
+- Not done: slow-motion replays, reverse-angle camera, walk-ons, corner-team figures, judges/press row.
