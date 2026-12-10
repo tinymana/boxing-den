@@ -12,7 +12,7 @@
   "style": "swarmer",
   "personality": "fiery",
   "record": {"wins": 17, "losses": 3, "draws": 1, "kos": 12},
-  "appearance": {"model": "white", "skin": "#d9a37c", "trunks": "#6e1414", "trim": "#e8e2d0", "gloves": "#1c1c22"},
+  "appearance": {"boots": "#1c1c22", "model": "white", "skin": "#d9a37c", "trunks": "#6e1414", "trim": "#e8e2d0", "gloves": "#1c1c22"},
   "attributes": {
     "punch_power": 80, "hand_speed": 68, "accuracy": 66, "combination": 78,
     "footwork": 66, "balance": 72, "reflexes": 64, "defense": 60,

@@ -114,7 +114,7 @@
     "combo_max": 4,
     "counter_base": 0.1,
     "counter_tendency": 0.3,
-    "clinch_tired": 0.06,
+    "clinch_tired": 0.12,
     "clinch_hurt": 0.25,
     "clinch_ticks_min": 15,
     "clinch_ticks_max": 30,

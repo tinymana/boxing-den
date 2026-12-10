@@ -29,6 +29,12 @@ func _ready() -> void:
 		fight_seed = int(args["seed"])
 	if args.has("player"):
 		player_index = clampi(int(args["player"]), 0, 1)
+	if args.has("fighters"):
+		var picked: Array[String] = []
+		for piece in str(args["fighters"]).split(",", false):
+			picked.append(piece)
+		if picked.size() == 2:
+			fighter_ids = picked
 	if args.has("rounds"):
 		rounds = int(args["rounds"])
 	auto_corner = args.has("autocorner")

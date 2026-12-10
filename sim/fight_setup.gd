@@ -16,6 +16,8 @@ static func fighter_ids() -> Array[String]:
 
 
 static func load_fighter(id: String) -> FighterProfile:
+	if id.begins_with("gen:"):
+		return FighterProfile.from_dict(FighterGenerator.make(int(id.substr(4))))
 	return FighterProfile.load_file(FIGHTER_DIR + id + ".json")
 
 

@@ -17,7 +17,14 @@
     1.6737
    ]
   },
-  "tris": 10000
+  "tris": 10000,
+  "kit_mask": "res://assets/models/boxer_asian_kit.png",
+  "kit_brightness": {
+   "trunks": 0.043,
+   "gloves": 0.075,
+   "boots": 0.047
+  },
+  "skin": "#c0917a"
  },
  "black": {
   "path": "res://assets/models/boxer_black.glb",
@@ -37,7 +44,14 @@
     1.7201
    ]
   },
-  "tris": 10000
+  "tris": 10000,
+  "kit_mask": "res://assets/models/boxer_black_kit.png",
+  "kit_brightness": {
+   "trunks": 0.148,
+   "gloves": 0.153,
+   "boots": 0.146
+  },
+  "skin": "#80553b"
  },
  "latino": {
   "path": "res://assets/models/boxer_latino.glb",
@@ -57,7 +71,14 @@
     1.6734
    ]
   },
-  "tris": 10000
+  "tris": 10000,
+  "kit_mask": "res://assets/models/boxer_latino_kit.png",
+  "kit_brightness": {
+   "trunks": 0.854,
+   "gloves": 0.16,
+   "boots": 0.141
+  },
+  "skin": "#b37e60"
  },
  "white": {
   "path": "res://assets/models/boxer_white.glb",
@@ -77,6 +98,13 @@
     1.7201
    ]
   },
-  "tris": 10000
+  "tris": 10000,
+  "kit_mask": "res://assets/models/boxer_white_kit.png",
+  "kit_brightness": {
+   "trunks": 0.211,
+   "gloves": 0.186,
+   "boots": 0.178
+  },
+  "skin": "#be927b"
  }
 }

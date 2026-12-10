@@ -22,8 +22,26 @@ func run() -> bool:
 	_test_corner_work_can_save_a_fight()
 	_test_towel()
 	_test_dialogue_matches_state()
+	_test_generated_boxers()
 	_log("%d passed, %d failed" % [passed, failed])
 	return failed == 0
+
+
+func _test_generated_boxers() -> void:
+	var same := str(FighterGenerator.make(42)) == str(FighterGenerator.make(42))
+	_check(same, "the same seed generates the same boxer")
+	var names := {}
+	var in_range := true
+	for n in 40:
+		var made := FighterGenerator.make(1000 + n)
+		names[str(made["first_name"]) + " " + str(made["last_name"])] = true
+		in_range = in_range and (made["attributes"] as Dictionary).size() == 20
+		for value in (made["attributes"] as Dictionary).values():
+			in_range = in_range and int(value) >= 35 and int(value) <= 96
+	_check(in_range, "generated boxers have 20 attributes between 35 and 96")
+	_check(names.size() >= 34, "generated boxers are varied", "(%d different names of 40)" % names.size())
+	var result := FightSetup.create("gen:7", "gen:8", 5, 3).run_to_end()
+	_check(result.has("winner") and str(result["method"]) != "", "two generated boxers can fight to a result", "(%s)" % str(result["method"]))
 
 
 func _log(text: String) -> void:

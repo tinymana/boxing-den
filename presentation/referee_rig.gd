@@ -24,6 +24,8 @@ var _facing := Vector3(0, 0, 1)
 var _side := 1.0
 var _moving := false
 var _waving := 0.0
+var _frozen := false              # waving the fight off: he stands where he is
+var _between := 0.0               # seconds left of stepping in between the boxers
 ## When set (a Vector3), he walks there and waits instead of following the boxers:
 ## the centre of the ring during introductions, beside the winner at the end.
 var park_at: Variant = null
@@ -80,6 +82,8 @@ func break_signal() -> void:
 	if _player == null or not _player.has_animation("wave_2") or _waving > 0.0:
 		return
 	_waving = 1.1
+	_frozen = false
+	_between = 1.3
 	_player.speed_scale = 1.5
 	_player.play("wave_2", 0.15)
 	_player.seek(0.3, true)
@@ -91,6 +95,7 @@ func wave_off() -> void:
 		return
 	counting_over = -1
 	_waving = _player.get_animation("wave").length
+	_frozen = true
 	_player.speed_scale = 1.0
 	_player.play("wave", 0.2)
 
@@ -102,9 +107,11 @@ func _process(delta: float) -> void:
 		_history.append([clock, _model.transform, _player.current_animation, _player.current_animation_position if _player.current_animation != "" else 0.0])
 		while float(_history[0][0]) < clock - FighterRig.HISTORY_SECONDS:
 			_history.pop_front()
+	_between = maxf(0.0, _between - delta)
 	if _waving > 0.0:
 		_waving -= delta
-		return
+		if _frozen:
+			return
 	var a := boxers[0].head_point()
 	var b := boxers[1].head_point()
 	a.y = 0.0
@@ -126,8 +133,10 @@ func _process(delta: float) -> void:
 		var away := (down - other).normalized() if down.distance_to(other) > 0.05 else across
 		goal = down + across * _side * 1.0 - away * 0.2
 		look = down
+	elif _between > 0.0:
+		goal = mid + across * _side * 0.15      # in between them, parting them
 	elif breaking:
-		goal = mid + across * _side * 0.95
+		goal = mid + across * _side * 0.8
 	else:
 		# Pick the side that keeps him inside the ropes and needs the shorter walk.
 		var other_side := mid - across * _side * 1.9
@@ -154,8 +163,9 @@ func _process(delta: float) -> void:
 		var p := boxer.head_point()
 		p.y = 0.0
 		var gap := _pos - p
-		if gap.length() < 0.9 and gap.length() > 0.001 and counting_over < 0:
-			_pos = p + gap.normalized() * 0.9
+		var keep := 0.5 if _between > 0.0 else 0.9
+		if gap.length() < keep and gap.length() > 0.001 and counting_over < 0:
+			_pos = p + gap.normalized() * keep
 
 	var want := look - _pos
 	want.y = 0.0

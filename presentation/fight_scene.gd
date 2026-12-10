@@ -32,6 +32,7 @@ const REPLAY_BEFORE := 1.5
 const REPLAY_AFTER := 1.5
 const REPLAY_SPEED := 0.4
 var _clock := 0.0
+const SCORECARD_SECONDS := 7.0    # how long the cards stay up after a round
 const INTRO_FIRST := 4.5          # close-up of the first boxer
 const INTRO_SECOND := 10.0
 const AISLE_START := Vector3(0, -1.17, -11.6)     # tunnel mouth
@@ -40,6 +41,7 @@ const INTRO_WALK := 15.5           # both leave their corners
 var _intro_time := 0.0
 var _crowd: ShaderMaterial
 var _sfx: SfxPlayer
+var _announcer: Node3D
 var _crowd_heat := 0.0            # 0..1, how worked up the house is
 var _knock_time := -1.0           # when the knockdown waiting to be replayed happened
 var _replay_due := false
@@ -135,6 +137,7 @@ func _ready() -> void:
 		return
 
 	_crowd = ring.get("crowd_material") as ShaderMaterial
+	_announcer = ring.get("announcer") as Node3D
 	hud.show_tale_of_the_tape(sim.fighters[0].profile, sim.fighters[1].profile, sim.total_rounds)
 	if Game.has_arg("skip-intro"):
 		_intro_time = INTRO_WALK - 0.001
@@ -152,6 +155,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _announcer != null:
+		_announcer.visible = state == State.FINISH or (state == State.INTRO and _intro_time < INTRO_WALK)
 	_crowd_heat = maxf(0.0, _crowd_heat - delta * 0.12)
 	if _crowd != null:
 		_crowd.set_shader_parameter("excite", clampf(_crowd_heat, 0.0, 1.0))
@@ -175,8 +180,12 @@ func _process(delta: float) -> void:
 		State.FIGHT:
 			_run_fight(delta)
 		State.BELL:
+			var before_card := _timer
 			_timer -= delta
-			if _timer <= 0.0:
+			if before_card > SCORECARD_SECONDS and _timer <= SCORECARD_SECONDS:
+				hud.show_scorecard(sim.fighters[0].profile, sim.fighters[1].profile, sim.judges, sim.round_number)
+			if _timer <= 0.0 or (_timer <= SCORECARD_SECONDS - 0.5 and Input.is_action_just_pressed("ui_accept")) or (Game.auto_corner and _timer <= SCORECARD_SECONDS - 2.5):
+				hud.hide_scorecard()
 				_enter_corner()
 		State.CORNER:
 			if Game.auto_corner:
@@ -279,7 +288,7 @@ func _run_fight(delta: float) -> void:
 		_finish_fight()
 	elif sim.phase == FightSim.Phase.BREAK and state == State.FIGHT:
 		state = State.BELL
-		_timer = 1.6
+		_timer = 1.6 + SCORECARD_SECONDS
 
 
 func _name_values(index: int) -> Dictionary:
@@ -355,6 +364,8 @@ func _on_punch(ev: Dictionary) -> void:
 	camera.note_punch(result == "landed", damage, defender)
 	if result == "landed":
 		_crowd_heat = minf(1.0, _crowd_heat + damage / 30.0)
+	if result == "landed" and not is_body and damage >= 4.0 and rigs[defender].sweat_level() > 0.3:
+		rigs[defender].sweat_spray(rigs[defender].head_point() - rigs[attacker].head_point(), clampf(damage / 12.0, 0.2, 1.0))
 	if result == "landed" and not is_body:
 		# Blood only flies from a face that is already cut, or on the punch that opens it.
 		var bleeding: float = maxf(float(sim.fighters[defender].bleed[0]), float(sim.fighters[defender].bleed[1]))
@@ -403,6 +414,10 @@ func _blood(defender: int, attacker: int, strength: float) -> void:
 func _push_conditions() -> void:
 	for n in 2:
 		var f := sim.fighters[n]
+		if Game.has_arg("damage"):
+			# Developer check: show a badly marked-up, exhausted boxer.
+			rigs[n].set_condition([40.0, 0.0], [70.0, 0.0], [20.0, 95.0], 0.95)
+			continue
 		rigs[n].set_condition(f.cut, f.bleed, [f.effective_swelling(0), f.effective_swelling(1)], 1.0 - f.stam_frac())
 
 

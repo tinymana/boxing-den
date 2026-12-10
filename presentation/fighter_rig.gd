@@ -17,6 +17,41 @@ const CLIP_HIPS_HEIGHT := 1.05                             # hips height of the 
 const MAP_PATH := "res://data/animation_map.json"
 const MODEL_HEIGHT := 1.9
 const P := "mixamorig_"
+## Bodies with a kit mask (tools/build_kit_masks.py): trunks, gloves and boots take any
+## colour while keeping their painted folds and trim; bare skin takes a tone, and shines
+## with sweat and flushes as the boxer tires.
+const KIT_SHADER := """
+shader_type spatial;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
+uniform sampler2D kit_mask : filter_linear_mipmap;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap;
+uniform bool use_normal = false;
+uniform vec3 trunks_color : source_color = vec3(0.1);
+uniform vec3 glove_color : source_color = vec3(0.5, 0.05, 0.05);
+uniform vec3 boot_color : source_color = vec3(0.05);
+uniform vec3 brightness = vec3(0.1);      // painted brightness of each part, linear
+uniform vec3 skin_tint = vec3(1.0);
+uniform float sweat = 0.0;
+void fragment() {
+	vec3 base = texture(albedo_tex, UV).rgb;
+	vec4 mask = texture(kit_mask, UV);
+	float lum = dot(base, vec3(0.3, 0.59, 0.11));
+	vec3 shade = clamp(vec3(lum) / max(brightness, vec3(0.012)), 0.0, 2.2);
+	vec3 c = base;
+	// Tired skin flushes; wet skin is a little darker.
+	c = mix(c, c * skin_tint * mix(vec3(1.0), vec3(1.1, 0.93, 0.9), sweat) * mix(1.0, 0.84, sweat), mask.a);
+	c = mix(c, trunks_color * shade.r, mask.r);
+	c = mix(c, glove_color * shade.g, mask.g);
+	c = mix(c, boot_color * shade.b, mask.b);
+	ALBEDO = c;
+	// Sweat: skin goes from matte to wet.
+	ROUGHNESS = mix(0.78, mix(0.62, 0.22, sweat), mask.a);
+	SPECULAR = mix(0.4, mix(0.5, 0.85, sweat), mask.a);
+	CLEARCOAT = mask.a * sweat * 0.8;          // the film of water over the skin
+	CLEARCOAT_ROUGHNESS = 0.1;
+	if (use_normal) { NORMAL_MAP = texture(normal_tex, UV).rgb; }
+}
+"""
 const RECOLOR_SHADER := """
 shader_type spatial;
 // Recolours the boxer's baked texture per fighter: skin tone, trunks and gloves.
@@ -81,6 +116,11 @@ var _down_stage := ""       # "", "fall", "down", "rise"
 var _down_timer := 0.0
 var _seat_drop := 0.0
 var _show_clip := ""
+var _build := 1.0                        # width and depth of the body relative to its height
+var _skin_material: ShaderMaterial
+var _sweat := 0.0
+var _drip: CPUParticles3D                # sweat running off the chin once he is soaked
+static var _drop_mesh: SphereMesh
 var _show_loop := Vector2.ZERO           # when set, only this stretch of the clip repeats
 var _delta := 0.016
 var _clinch := 0.0                       # 0..1, how far into the clinch hold he is
@@ -125,6 +165,7 @@ func setup(fighter: FighterProfile) -> void:
 			var eye: Array = eyes["swell_L" if side == 0 else "swell_R"]
 			_eyes[side] = Vector3(float(eye[0]), float(eye[2]), -float(eye[1]) + 0.03)   # Blender Z-up to Godot Y-up
 	_k = _h / _model_height
+	_build = clampf(float(look.get("build", 1.0)), 0.85, 1.15)
 	_head_radius = 0.125 * _k
 	_body_radius = 0.2 * _k
 	_rng.seed = hash(fighter.id)
@@ -166,10 +207,42 @@ func setup(fighter: FighterProfile) -> void:
 		material.set_shader_parameter("glove_color", Color(str(look.get("gloves", "#7a1515"))))
 		material.set_shader_parameter("skin_color", Color(str(look.get("skin", "#9d6644"))))
 		_mesh.material_override = material
+	elif source != null and source.albedo_texture != null and body.has("kit_mask") and str(look.get("kit", "")) != "painted":
+		var kit_shader := Shader.new()
+		kit_shader.code = KIT_SHADER
+		_skin_material = ShaderMaterial.new()
+		_skin_material.shader = kit_shader
+		_skin_material.set_shader_parameter("albedo_tex", source.albedo_texture)
+		_skin_material.set_shader_parameter("kit_mask", load(str(body["kit_mask"])))
+		if source.normal_texture != null:
+			_skin_material.set_shader_parameter("normal_tex", source.normal_texture)
+			_skin_material.set_shader_parameter("use_normal", true)
+		_skin_material.set_shader_parameter("trunks_color", Color(str(look.get("trunks", "#16161a"))))
+		_skin_material.set_shader_parameter("glove_color", Color(str(look.get("gloves", "#7a1515"))))
+		_skin_material.set_shader_parameter("boot_color", Color(str(look.get("boots", look.get("trunks", "#16161a")))))
+		var painted: Dictionary = body.get("kit_brightness", {})
+		var refs := Vector3.ZERO
+		var parts := ["trunks", "gloves", "boots"]
+		for part in 3:
+			refs[part] = pow(float(painted.get(parts[part], 0.3)), 2.2)     # stored as sRGB brightness
+		_skin_material.set_shader_parameter("brightness", refs)
+		# Skin tone: the fighter's tone relative to the tone painted on this body.
+		var wanted := Color(str(look.get("skin", body.get("skin", "#b98562")))).srgb_to_linear()
+		var have := Color(str(body.get("skin", "#b98562"))).srgb_to_linear()
+		_skin_material.set_shader_parameter("skin_tint", Vector3(clampf(wanted.r / maxf(have.r, 0.02), 0.35, 1.6), clampf(wanted.g / maxf(have.g, 0.02), 0.35, 1.6), clampf(wanted.b / maxf(have.b, 0.02), 0.35, 1.6)))
+		_mesh.material_override = _skin_material
 
 	_head_anchor = Node3D.new()
 	add_child(_head_anchor)
 	_build_decals()
+	_drip = _droplets(10, 0.7)
+	_drip.position = Vector3(0, (_eyes[0] as Vector3).y - 0.11 * _model_height / MODEL_HEIGHT, (_eyes[0] as Vector3).z - 0.02)
+	_drip.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_drip.emission_sphere_radius = 0.07
+	_drip.initial_velocity_min = 0.05
+	_drip.initial_velocity_max = 0.25
+	_drip.emitting = false
+	_head_anchor.add_child(_drip)
 	var modifier := RigModifier.new()
 	modifier.rig = self
 	_skel.add_child(modifier)
@@ -389,6 +462,12 @@ func set_condition(cut_values: Array, bleed_values: Array, swelling_values: Arra
 	bleed = bleed_values
 	swelling = swelling_values
 	fatigue = clampf(tiredness, 0.0, 1.0)
+	if _skin_material != null:
+		# He starts dry; the shine builds with the work he has done.
+		_sweat = maxf(_sweat, fatigue)
+		_skin_material.set_shader_parameter("sweat", clampf(0.15 + _sweat * 1.1, 0.0, 1.0))
+	if _drip != null:
+		_drip.emitting = _sweat > 0.6 and mode != Mode.SEATED
 	_apply_damage_visuals()
 
 
@@ -467,7 +546,7 @@ func _place_model() -> void:
 	if _model == null:
 		return
 	var frame := _frame()
-	_model.transform = Transform3D(frame.basis.scaled(Vector3.ONE * _k), frame.origin - Vector3(0, _seat_drop + _floor * _k, 0))
+	_model.transform = Transform3D(frame.basis * Basis.from_scale(Vector3(_k * _build, _k, _k * _build)), frame.origin - Vector3(0, _seat_drop + _floor * _k, 0))
 
 
 func _play_base(clip: String, blend: float) -> void:
@@ -546,6 +625,7 @@ func after_animation() -> void:
 		var hips := _bone("Hips")
 		_skel.set_bone_pose_position(hips, _skel.get_bone_pose_position(hips) * _hips_scale)
 	if mode == Mode.STANCE:
+		_apply_tiredness()
 		_apply_sway()
 		_aim_punch()
 	if _clinch > 0.01:
@@ -656,6 +736,66 @@ func _lock_feet() -> void:
 
 func _bone(short_name: String) -> int:
 	return _skel.find_bone(P + short_name)
+
+
+## How wet he is, 0..1.
+func sweat_level() -> float:
+	return _sweat
+
+
+## Sweat flying off his head when a punch lands, thrown the way the punch was going.
+func sweat_spray(direction: Vector3, strength: float) -> void:
+	var spray := _droplets(int(10.0 + 30.0 * strength * _sweat), 0.55)
+	spray.one_shot = true
+	spray.explosiveness = 0.95
+	spray.direction = (direction.normalized() + Vector3(0, 0.35, 0)).normalized()
+	spray.spread = 38.0
+	spray.initial_velocity_min = 1.5
+	spray.initial_velocity_max = 2.5 + 2.5 * strength
+	add_child(spray)
+	spray.global_position = _head_world
+	spray.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(spray.queue_free)
+
+
+func _droplets(count: int, lifetime: float) -> CPUParticles3D:
+	if _drop_mesh == null:
+		_drop_mesh = SphereMesh.new()
+		_drop_mesh.radius = 0.006
+		_drop_mesh.height = 0.016
+		_drop_mesh.radial_segments = 4
+		_drop_mesh.rings = 2
+		var water := StandardMaterial3D.new()
+		water.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		water.albedo_color = Color(0.92, 0.95, 1.0, 0.75)
+		_drop_mesh.material = water
+	var drops := CPUParticles3D.new()
+	drops.mesh = _drop_mesh
+	drops.amount = maxi(count, 1)
+	drops.lifetime = lifetime
+	drops.gravity = Vector3(0, -9.8, 0)
+	drops.local_coords = false
+	drops.scale_amount_min = 0.7
+	drops.scale_amount_max = 1.6
+	return drops
+
+
+## A tired boxer: heaving chest, head sinking, hands dropping from the guard.
+func _apply_tiredness() -> void:
+	var tired := smoothstep(0.35, 0.95, fatigue)
+	if tired <= 0.01:
+		return
+	var heave := sin(_time * (5.0 + 3.0 * tired)) * 0.035 * tired
+	for part: Array in [["Spine1", heave + 0.07 * tired], ["Neck", 0.08 * tired - heave * 0.5]]:
+		var index := _bone(str(part[0]))
+		var pose := _skel.get_bone_global_pose(index)
+		_skel.set_bone_global_pose(index, Transform3D(Basis(Vector3(1, 0, 0), float(part[1])) * pose.basis, pose.origin))
+	if _punch.is_empty() and _react_left <= 0.0:
+		for side: String in ["Left", "Right"]:
+			var arm := _bone(side + "Arm")
+			var pose := _skel.get_bone_global_pose(arm)
+			_skel.set_bone_global_pose(arm, Transform3D(Basis(Vector3(1, 0, 0), 0.3 * tired) * pose.basis, pose.origin))
 
 
 ## Leans the upper body with the hit-reaction spring, and wobbles when hurt.

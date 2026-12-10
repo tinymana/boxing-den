@@ -115,3 +115,21 @@ Today only skin tone, trunks and glove colour vary.
   near-copy of a real casino's trademark.
 - Referee raising the winner's hand (needs a clip), corner teams, per-boxer entrance music.
 - Boxer generator (waiting on plain-kit bodies).
+
+## Third pass (10 Dec 2026): generator, kit recolour, sweat, scorecards, ringside people
+
+- Boxer generator v1: `sim/fighter_generator.gd` makes a boxer from a seed (name, record, 20 attributes, style,
+  body, skin tone, trunks/gloves/boots colours, build). Fighter id `gen:<seed>`. Main menu: Exhibition ->
+  "GENERATE TWO NEW BOXERS". Four bodies only, so faces repeat; more bodies (or separate heads/hair) are the
+  next step for variety.
+- Kit recolour on the four bodies: `blender/kit_regions_export.py` + `tools/build_kit_masks.py` make a mask per
+  body (trunks, gloves, boots, bare skin); `FighterRig.KIT_SHADER` recolours through it and keeps painted trim.
+- Sweat and tiredness: skin goes glossy with a clearcoat as stamina is spent, drips off the chin when soaked,
+  sprays when a head shot lands; a tired boxer breathes hard and drops his hands.
+- Face damage checked on the new bodies in close-up: swelling shuts the eye, cuts and blood show.
+- Scorecards after every round (all judges, every round, totals) before the corner.
+- Clinch more likely when tired (`ai.clinch_tired` 0.06 -> 0.12); the referee steps in between to part them.
+- Ringside: commentary position with supplied tables, chairs and microphones, a man on the phone, an official,
+  a steward; ring announcer model in the ring for introductions and the result. These supplied people are
+  static (not rigged), so they do not move. The T-pose tuxedo man is not used for that reason.
+- Tests: 27 checks (4 new for the generator).

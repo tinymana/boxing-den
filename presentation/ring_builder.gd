@@ -109,6 +109,8 @@ static func build(parent: Node3D, ring_half: float, low_fx: bool = false) -> Dic
 
 	_branding(parent, half)
 	info["crowd_material"] = _house(parent, low_fx)
+	# The ring announcer: in the ring for the introductions and the result, out of it for the fight.
+	info["announcer"] = _prop(parent, "singer", Vector3(0.9, 0, -0.9), 1.8, Vector3(0, 0, 1))
 
 	# Lighting rig: four warm spots over the ring, a cool rim, and a dim fill.
 	var spot_positions := [Vector3(-3.2, 7.5, -3.2), Vector3(3.2, 7.5, -3.2), Vector3(3.2, 7.5, 3.2), Vector3(-3.2, 7.5, 3.2)]
@@ -191,6 +193,23 @@ static func _print(parent: Node3D, texture_path: String, at: Vector3, size: Vect
 	quad.rotation_degrees = Vector3(0, turn_degrees, 0)
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(quad)
+
+
+## A supplied model from assets/models/ringside, stood at `at`, scaled to `height` metres
+## and turned to face along `facing`. Returns null if the file is not there.
+static func _prop(parent: Node3D, model: String, at: Vector3, height: float, facing: Vector3) -> Node3D:
+	var path := "res://assets/models/ringside/%s.glb" % model
+	if not ResourceLoader.exists(path):
+		return null
+	var node := (load(path) as PackedScene).instantiate() as Node3D
+	parent.add_child(node)
+	var tall := 1.0
+	for mesh in node.find_children("*", "MeshInstance3D", true, false):
+		tall = maxf((mesh as MeshInstance3D).get_aabb().size.y, 0.01)
+	node.scale = Vector3.ONE * (height / tall)
+	node.position = at
+	node.rotation = Vector3(0, atan2(facing.x, facing.z), 0)
+	return node
 
 
 static func _text(parent: Node3D, text: String, font: Font, height: float, color: Color) -> Label3D:
@@ -413,20 +432,33 @@ static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Arra
 		var width := float(table[1])
 		var toward := Vector3(-signf(at.x), 0, 0) if absf(at.x) > absf(at.z) else Vector3(0, 0, -signf(at.z))
 		var turn := atan2(toward.x, toward.z)
-		var top := _box(parent, Vector3(width, 0.06, 0.8), at + Vector3(0, floor_y + 0.76, 0), _mat(Color("#15161a"), 0.4))
-		top.rotation = Vector3(0, turn, 0)
+		var side_step := Vector3(toward.z, 0, -toward.x)
+		if width > 2.0:
+			# The commentary position: two real tables end to end, a microphone at each seat.
+			for half_table: float in [-0.75, 0.75]:
+				_prop(parent, "table", at + side_step * half_table + Vector3(0, floor_y, 0), 0.76, side_step)
+		else:
+			var top := _box(parent, Vector3(width, 0.06, 0.8), at + Vector3(0, floor_y + 0.76, 0), _mat(Color("#15161a"), 0.4))
+			top.rotation = Vector3(0, turn, 0)
 		var front := _box(parent, Vector3(width, 0.74, 0.05), at + toward * 0.38 + Vector3(0, floor_y + 0.37, 0), black)
 		front.rotation = Vector3(0, turn, 0)
 		var sign_text := _text(parent, "BOXING DEN" if width > 2.0 else "JUDGE", font, 0.3 if width > 2.0 else 0.2, Color("#d9b45a"))
 		sign_text.position = at + toward * 0.41 + Vector3(0, floor_y + 0.4, 0)
 		sign_text.rotation = Vector3(0, turn, 0)
-		var side_step := Vector3(toward.z, 0, -toward.x)
 		for seat in int(table[2]):
 			var shift := (float(seat) - float(int(table[2]) - 1) * 0.5) * 1.05
 			staff.append(Transform3D(Basis(Vector3.UP, turn), at - toward * 0.62 + side_step * shift + Vector3(0, floor_y, 0)))
+			_prop(parent, "chair", at - toward * 0.78 + side_step * shift + Vector3(0, floor_y, 0), 0.86, toward)
 			if width > 2.0:
+				_prop(parent, "mic", at + side_step * (shift + 0.3) - toward * 0.1 + Vector3(0, floor_y + 0.78, 0), 0.3, -toward)
 				var monitor := _box(parent, Vector3(0.42, 0.26, 0.03), at + side_step * shift + toward * 0.15 + Vector3(0, floor_y + 0.95, 0), screen)
 				monitor.rotation = Vector3(0, turn, 0)
+
+	# People working the floor: a man on the phone by the commentary table, an official
+	# across the ring, and a steward at the mouth of the aisle.
+	_prop(parent, "phone_man", Vector3(5.9, floor_y, 3.0), 1.78, Vector3(-1, 0, -0.3))
+	_prop(parent, "corporate", Vector3(-6.1, floor_y, -2.6), 1.8, Vector3(1, 0, 0.2))
+	_prop(parent, "person_a", Vector3(2.6, floor_y, -FLOOR_CLEAR + 0.6), 1.8, Vector3(-0.3, 0, 1))
 
 	# Entrance: a tunnel in the far stand, a carpet down the aisle, steps up to the apron.
 	var mouth := -(first_tier - 0.5)
@@ -437,23 +469,32 @@ static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Arra
 	_box(parent, Vector3(3.2, 2.7, 0.05), Vector3(0, floor_y + 1.35, mouth + 0.03), dark)
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(1.0, 0.78, 0.35)
-	_box(parent, Vector3(0.12, 2.8, 0.1), Vector3(-1.66, floor_y + 1.4, mouth + 0.06), glow)
-	_box(parent, Vector3(0.12, 2.8, 0.1), Vector3(1.66, floor_y + 1.4, mouth + 0.06), glow)
-	_box(parent, Vector3(3.44, 0.12, 0.1), Vector3(0, floor_y + 2.8, mouth + 0.06), glow)
-	var arch := _text(parent, "BOXING DEN", font, 0.42, Color("#ffcf6a"))
+	glow.albedo_color = Color(0.2, 0.14, 0.06)       # a dull edge light, not a beacon behind the ring
+	_box(parent, Vector3(0.05, 2.8, 0.06), Vector3(-1.63, floor_y + 1.4, mouth + 0.06), glow)
+	_box(parent, Vector3(0.05, 2.8, 0.06), Vector3(1.63, floor_y + 1.4, mouth + 0.06), glow)
+	_box(parent, Vector3(3.3, 0.05, 0.06), Vector3(0, floor_y + 2.8, mouth + 0.06), glow)
+	var arch := _text(parent, "BOXING DEN", font, 0.3, Color("#5a4420"))
 	arch.shaded = false
 	arch.position = Vector3(0, floor_y + 3.05, mouth + 0.07)
 	_box(parent, Vector3(2.6, 0.02, absf(mouth) - 3.7), Vector3(0, floor_y + 0.01, (mouth - 3.7) * 0.5), _mat(Color("#4a0c10"), 0.95))
 	for step in 3:
 		_box(parent, Vector3(1.3, 0.3, 0.34), Vector3(0, floor_y + 0.15 + 0.3 * float(step), -4.75 + 0.34 * float(step)), black)
+	# Working light over the floor round the ring, so the tables and officials can be seen.
+	for spot: Vector3 in [Vector3(6.0, 3.2, 0), Vector3(-6.0, 3.2, 0), Vector3(0, 3.2, 6.0), Vector3(0, 3.2, -6.0)]:
+		var lamp := OmniLight3D.new()
+		lamp.position = spot
+		lamp.omni_range = 7.0
+		lamp.light_energy = 1.1
+		lamp.light_color = Color(1.0, 0.94, 0.86)
+		lamp.shadow_enabled = false
+		parent.add_child(lamp)
 	var walk_light := SpotLight3D.new()
 	walk_light.position = Vector3(0, 6.5, -6.0)
 	parent.add_child(walk_light)
 	walk_light.look_at(Vector3(0, floor_y, -9.5))
 	walk_light.spot_range = 20.0
 	walk_light.spot_angle = 26.0
-	walk_light.light_energy = 5.0
+	walk_light.light_energy = 3.0
 	walk_light.light_color = Color(1.0, 0.93, 0.8)
 	return staff
 

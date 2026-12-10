@@ -160,10 +160,30 @@ func _build_setup() -> void:
 		card.add_theme_color_override("font_hover_color", UIKit.GOLD_HI)
 		card.pressed.connect(_start.bind(n))
 		cards.add_child(card)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 18)
+	column.add_child(buttons)
 	var back := UIKit.button("BACK", 26, false)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back.pressed.connect(func() -> void: _setup.visible = false)
-	column.add_child(back)
+	buttons.add_child(back)
+	var fresh := UIKit.button("GENERATE TWO NEW BOXERS", 26, false)
+	fresh.pressed.connect(_reroll.bind(true))
+	buttons.add_child(fresh)
+	var house := UIKit.button("VALE v BRASK", 26, false)
+	house.pressed.connect(_reroll.bind(false))
+	buttons.add_child(house)
+
+
+## Swaps the two boxers on offer: a freshly generated pair, or the house pair.
+func _reroll(generated: bool) -> void:
+	if generated:
+		var first := randi() % 900000 + 1
+		Game.fighter_ids = ["gen:%d" % first, "gen:%d" % (first + 1 + randi() % 5000)]
+	else:
+		Game.fighter_ids = ["vale", "brask"]
+	_setup.queue_free()
+	_build_setup()
+	_setup.visible = true
 
 
 func _open_setup() -> void:

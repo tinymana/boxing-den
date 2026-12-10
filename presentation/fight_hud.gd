@@ -14,6 +14,7 @@ var _commentary: Label
 var _commentary_time := 0.0
 var _speed: Label
 var _camera_tag: Label
+var _card: PanelContainer
 var _reply_text := ""
 var _reply_event := ""
 var _reply_in := 0.0
@@ -270,6 +271,62 @@ func show_tale_of_the_tape(a: FighterProfile, b: FighterProfile, rounds: int) ->
 		grid.add_child(l)
 		grid.add_child(m)
 		grid.add_child(r)
+
+
+## The scorecards after a round: every judge's score for each round so far, and the totals.
+func show_scorecard(a: FighterProfile, b: FighterProfile, judges: Array[Judge], round_number: int) -> void:
+	hide_scorecard()
+	_card = UIKit.panel(Color(0.03, 0.02, 0.02, 0.94), UIKit.GOLD, 2, 30)
+	_card.set_anchors_preset(Control.PRESET_CENTER)
+	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_root.add_child(_card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	_card.add_child(box)
+	var title := UIKit.label("SCORECARDS AFTER ROUND %d" % round_number, 40, UIKit.GOLD_HI, "display")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var matchup := UIKit.label("%s   v   %s" % [a.last_name.to_upper(), b.last_name.to_upper()], 26, Color.WHITE, "label")
+	matchup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(matchup)
+	var grid := GridContainer.new()
+	grid.columns = round_number + 2
+	grid.add_theme_constant_override("h_separation", 34)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
+	grid.add_child(UIKit.label("", 22, UIKit.MUTE, "label"))
+	for n in round_number:
+		var head := UIKit.label("R%d" % (n + 1), 22, UIKit.GOLD, "label")
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grid.add_child(head)
+	grid.add_child(UIKit.label("TOTAL", 22, UIKit.GOLD, "label"))
+	for judge in judges:
+		var who := judge.judge_name.to_upper() + ("" if judge.official else "  (unofficial)")
+		grid.add_child(UIKit.label(who, 26, Color.WHITE if judge.official else UIKit.MUTE, "label"))
+		var total_a := 0
+		var total_b := 0
+		for n in round_number:
+			var text := "-"
+			if n < judge.cards.size():
+				var card: Array = judge.cards[n]
+				total_a += int(card[0])
+				total_b += int(card[1])
+				text = "%d-%d" % [int(card[0]), int(card[1])]
+			var cell := UIKit.label(text, 28, Color.WHITE, "label")
+			cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			grid.add_child(cell)
+		var lead := Color.WHITE if total_a == total_b else UIKit.GOLD_HI
+		grid.add_child(UIKit.label("%d-%d" % [total_a, total_b], 30, lead, "label"))
+	var hint := UIKit.label("Scores read %s - %s.   ENTER to go to the corner" % [a.last_name, b.last_name], 20, UIKit.MUTE, "label")
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
+
+
+func hide_scorecard() -> void:
+	if _card != null:
+		_card.queue_free()
+		_card = null
 
 
 func hide_tale_of_the_tape() -> void:
