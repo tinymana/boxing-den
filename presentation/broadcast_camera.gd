@@ -160,7 +160,15 @@ func _apron_point(from: Vector3, dir: Vector3) -> Vector3:
 		reach = minf(reach, (edge * signf(dir.x) - from.x) / dir.x)
 	if absf(dir.z) > 0.001:
 		reach = minf(reach, (edge * signf(dir.z) - from.z) / dir.z)
-	return from + dir * reach
+	var eye := from + dir * reach
+	# Never from behind a corner: the post and its pad fill the frame. Slide along the
+	# side of the ring until the corner is well out of the way.
+	var clear := rope_at - 1.6
+	if absf(eye.x) >= absf(eye.z):
+		eye.z = clampf(eye.z, -clear, clear)
+	else:
+		eye.x = clampf(eye.x, -clear, clear)
+	return eye
 
 
 func _across() -> Vector3:

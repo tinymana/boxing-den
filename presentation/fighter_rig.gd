@@ -438,15 +438,15 @@ func react(result: String, side: int, damage: float, is_body: bool) -> void:
 			else:
 				_sway_vel += Vector3(-from_side * 0.55, -0.1, -0.6) * force
 			var group := "body" if is_body else "head_light"
-			if is_body and damage >= 8.0:
+			if is_body and damage >= 11.0:
 				group = "body_big"
-			elif not is_body and damage >= 8.0:
+			elif not is_body and damage >= 12.0:
 				group = "head_big"
-			elif not is_body and damage >= 4.5:
+			elif not is_body and damage >= 6.5:
 				group = "head_medium"
 			# A light shot does not stop a boxer who is already punching.
 			if _punch.is_empty() or damage >= 6.0:
-				_play_reaction(group, 0.5 + 0.03 * damage)
+				_play_reaction(group, 0.4 + 0.025 * damage)
 		"blocked":
 			_sway_vel += Vector3(0.0, 0.0, -0.6)
 			if _punch.is_empty():
@@ -832,7 +832,10 @@ func _lock_feet() -> void:
 		var pose := _skel.get_bone_global_pose(foot)
 		var animated := world * pose.origin
 		var rest: Transform3D = _rest_g[P + name + "Foot"]
-		var planted := pose.origin.y < rest.origin.y + 0.06
+		# While he punches or is knocked back by one, the clip owns his feet: it steps and
+		# drives off the back foot itself. Pinning the boots then stretched the back leg
+		# out behind a lunge and made a hit man hinge backwards over his ankles.
+		var planted := pose.origin.y < rest.origin.y + 0.06 and _punch.is_empty() and _react_left <= 0.0
 		var target := animated
 		if planted:
 			if _foot_lock[side] == null:
