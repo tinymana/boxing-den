@@ -1,4 +1,7 @@
+# Godot 4+ specific ignores
 .godot/
+/android/
 export/
+test_output/
 *.blend1
 .DS_Store

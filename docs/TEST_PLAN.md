@@ -8,13 +8,16 @@ godot --headless -s tests/run_tests.gd          # exit code 0 = pass
 godot --headless -s tools/headless_sim.gd -- --fights 500 --seed 1
 ```
 
+Or, without a terminal: open `tests/dev_report.tscn` in the Godot editor and press F6. It runs the tests and
+200 fights, shows the result and writes it to `test_output/report.txt`.
+
 ## Actual results so far
 
 | Check | Result |
 | --- | --- |
 | GDScript syntax (gdparse) on every script | Pass |
 | JSON data files parse | Pass |
-| `tests/run_tests.gd` | **Not run yet** — the Godot engine has not been executed in the build environment |
+| `tests/run_tests.gd` | **Not run yet** |
 | `tools/headless_sim.gd` | **Not run yet** |
 
 ## Automated tests (`tests/run_tests.gd`)
