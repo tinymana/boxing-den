@@ -35,6 +35,12 @@ func _ready() -> void:
 		_shot_times.append(float(piece))
 	_quit_after = float(args.get("quit-after", "-1"))
 	_started_ms = Time.get_ticks_msec()
+	# Debug runs from the editor host the developer helper (see tools/dev_agent.gd),
+	# so tests and screenshots can be started from files while the game is open.
+	if OS.is_debug_build() and not args.has("no-agent") and ResourceLoader.exists("res://tools/dev_agent.gd"):
+		var agent: Node = (load("res://tools/dev_agent.gd") as GDScript).new()
+		agent.set("embedded", true)
+		add_child(agent)
 
 
 func arg(key: String, fallback: String = "") -> String:

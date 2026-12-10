@@ -13,7 +13,7 @@ static func build(parent: Node3D, ring_half: float) -> Dictionary:
 	var info := {"rope_at": rope_at, "corners": []}
 
 	# Canvas and apron.
-	var canvas := _box(parent, Vector3(half * 2.0, 0.12, half * 2.0), Vector3(0, -0.06, 0), _mat(Color("#d8d2c2"), 0.85))
+	var canvas := _box(parent, Vector3(half * 2.0, 0.12, half * 2.0), Vector3(0, -0.06, 0), _mat(Color("#a9a497"), 0.9))
 	canvas.name = "Canvas"
 	_box(parent, Vector3(half * 2.0 + 0.04, 1.0, half * 2.0 + 0.04), Vector3(0, -0.62, 0), _mat(Color("#0b0b0c"), 0.6))
 	# Centre logo ring on the canvas (flat disc).
@@ -34,7 +34,7 @@ static func build(parent: Node3D, ring_half: float) -> Dictionary:
 	inner_mesh.height = 0.004
 	inner_mesh.radial_segments = 64
 	inner.mesh = inner_mesh
-	inner.material_override = _mat(Color("#d8d2c2"), 0.85)
+	inner.material_override = _mat(Color("#a9a497"), 0.9)
 	inner.position = Vector3(0, 0.005, 0)
 	parent.add_child(inner)
 
@@ -76,6 +76,26 @@ static func build(parent: Node3D, ring_half: float) -> Dictionary:
 			rope.rotation = Vector3(0, 0, PI * 0.5) if absf(a.z - b.z) < 0.01 else Vector3(PI * 0.5, 0, 0)
 			parent.add_child(rope)
 
+	# Physics: the canvas and four invisible walls at the ropes, so a knocked-down
+	# boxer's ragdoll lands on the canvas and stays in the ring.
+	var body := StaticBody3D.new()
+	body.name = "RingPhysics"
+	parent.add_child(body)
+	var solids := [
+		[Vector3(half * 2.0, 1.0, half * 2.0), Vector3(0, -0.5, 0)],
+		[Vector3(half * 2.0, 2.4, 0.3), Vector3(0, 1.2, rope_at + 0.15)],
+		[Vector3(half * 2.0, 2.4, 0.3), Vector3(0, 1.2, -rope_at - 0.15)],
+		[Vector3(0.3, 2.4, half * 2.0), Vector3(rope_at + 0.15, 1.2, 0)],
+		[Vector3(0.3, 2.4, half * 2.0), Vector3(-rope_at - 0.15, 1.2, 0)],
+	]
+	for solid: Array in solids:
+		var collider := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = solid[0]
+		collider.shape = box_shape
+		collider.position = solid[1]
+		body.add_child(collider)
+
 	# Arena floor and house.
 	_box(parent, Vector3(60, 0.1, 60), Vector3(0, -1.17, 0), _mat(Color("#060606"), 0.9))
 	var lights_root := Node3D.new()
@@ -107,18 +127,18 @@ static func build(parent: Node3D, ring_half: float) -> Dictionary:
 		var spot := SpotLight3D.new()
 		spot.position = pos
 		spot.light_color = Color(1.0, 0.93, 0.82)
-		spot.light_energy = 9.0
+		spot.light_energy = 4.5
 		spot.spot_range = 16.0
 		spot.spot_angle = 34.0
 		spot.spot_attenuation = 0.9
 		spot.shadow_enabled = true
-		spot.light_volumetric_fog_energy = 1.4
+		spot.light_volumetric_fog_energy = 0.6
 		parent.add_child(spot)
 		spot.look_at(Vector3(pos.x * 0.15, 0.9, pos.z * 0.15), Vector3.UP)
 	var top := SpotLight3D.new()
 	top.position = Vector3(0, 9.0, 0)
 	top.rotation_degrees = Vector3(-90, 0, 0)
-	top.light_energy = 6.0
+	top.light_energy = 2.5
 	top.spot_range = 14.0
 	top.spot_angle = 30.0
 	top.light_color = Color(1.0, 0.96, 0.9)
@@ -130,14 +150,14 @@ static func build(parent: Node3D, ring_half: float) -> Dictionary:
 	env.background_color = Color("#020202")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#3a332c")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.4
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 0.95
 	env.glow_enabled = true
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.12
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.012
+	env.volumetric_fog_density = 0.004
 	env.volumetric_fog_albedo = Color(0.9, 0.85, 0.78)
 	env.ssao_enabled = true
 	var world := WorldEnvironment.new()

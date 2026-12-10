@@ -10,6 +10,11 @@ extends Control
 
 const DIR := "res://test_output/agent"
 
+## True when hosted invisibly by the Game autoload (debug runs only).
+var embedded := false
+static var active := false
+
+var _owner := false
 var _last_id := ""
 var _pid := -1
 var _job: Dictionary = {}
@@ -20,6 +25,13 @@ var _label: Label
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
+	if not active:
+		active = true
+		_owner = true
+		_last_id = str(_read_cmd().get("id", ""))
+		_write(DIR + "/host.json", {"pid": OS.get_process_id(), "time": Time.get_datetime_string_from_system(), "godot": Engine.get_version_info()["string"]})
+	if embedded:
+		return
 	OS.low_processor_usage_mode = true
 	get_window().size = Vector2i(640, 200)
 	get_window().title = "BOXING DEN dev agent"
@@ -33,12 +45,12 @@ func _ready() -> void:
 	_label.offset_top = 16.0
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_label)
-	_last_id = str(_read_cmd().get("id", ""))
 	_say("Waiting for a command. Close this window to stop.")
-	_write(DIR + "/ready.json", {"ready": true, "time": Time.get_datetime_string_from_system(), "godot": Engine.get_version_info()["string"]})
 
 
 func _say(text: String) -> void:
+	if _label == null:
+		return
 	_label.text = "BOXING DEN dev agent\n" + text
 
 
@@ -61,6 +73,8 @@ func _process(delta: float) -> void:
 	if _poll < 0.5:
 		return
 	_poll = 0.0
+	if not _owner:
+		return
 	if _pid >= 0:
 		var elapsed := float(Time.get_ticks_msec() - _started_ms) / 1000.0
 		if not OS.is_process_running(_pid):
@@ -74,6 +88,10 @@ func _process(delta: float) -> void:
 	if id == "" or id == _last_id:
 		return
 	_last_id = id
+	# Only the most recently started host acts, so two running copies never both start a job.
+	var host: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/host.json")) if FileAccess.file_exists(DIR + "/host.json") else null
+	if typeof(host) == TYPE_DICTIONARY and int(host.get("pid", -1)) != OS.get_process_id():
+		return
 	_start(cmd)
 
 
@@ -103,6 +121,7 @@ func _start(cmd: Dictionary) -> void:
 			_write(DIR + "/result_%s.json" % id, {"id": id, "exit": -1, "error": "bad kind"})
 			return
 	args.append("--")
+	args.append("--no-agent")
 	for extra: Variant in cmd.get("args", []):
 		args.append(str(extra))
 	_job = cmd
