@@ -179,3 +179,14 @@ Today only skin tone, trunks and glove colour vary.
 - `--reduced-injuries` shows no blood (no menu switch yet).
 - Check with `tests/damage_view.tscn` (`--bodies=`, `--levels=`, `--dry`, `--scars`, `--vary`).
 - Not done: marks are low resolution up close (1024 px body textures) and look painted rather than photographic; height sheets are not used as normal maps; body bruises not checked in a render; nothing seen in motion.
+
+## Pass 8: play-test feedback (10 Dec)
+- Movement: boxers no longer glide non-stop. They set their feet, step, set again (was moving 100% of the time, now about half); no settling on the ropes. Rebalanced: 200 fights Vale 49.5%, Brask 39%, draws 11.5%.
+- Collision: bodies are stood further apart at close range and chests/heads push each other out; bodies clamped inside the ropes.
+- Referee: stands and watches until his view is bad, keeps about 2.6 m, side-steps (new strafe clips), slightly smaller. Leg skin weights repaired (`tools/fix_leg_weights.py`) on referee and boxers.
+- Walk to the ring uses a real walk clip at matched speed.
+- Sweat: smaller droplets, far less gloss.
+- Crowd: seats flip between two ends of motion-captured claps and cheers when the house is up (`blender/build_crowd.py`); ringside people use the new clips.
+- End of fight: both men to the centre with the referee, cards read one at a time, verdict, then the hand is raised. Close decisions can set off words between the camps.
+- Music (autoload `Music`, `audio/music`, not in the repo): menu, intro, walk-outs, decision, result. None during rounds.
+- Not done: press conference, weigh-in; footwork still built from a handful of step clips; nothing here has been watched in motion by me.

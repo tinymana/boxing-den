@@ -23,6 +23,8 @@ var _flashes: Array[OmniLight3D] = []
 var _flash_time := 0.0
 var _card_girl: PersonRig
 var _cheering := false
+var _scuffle := 0.0
+var _scuffle_home: Array = []          # [person, where he stood, which way he faced]
 
 
 func setup() -> void:
@@ -139,8 +141,31 @@ func excite(level: float) -> void:
 	if cheer == _cheering:
 		return
 	_cheering = cheer
-	for who in _crowd:
-		who.stand_at(who._pos, who._facing, "cheer" if cheer else "idle")
+	var cheers := ["stand_cheer", "clap", "fist_pump", "cheer_2"]
+	for n in _crowd.size():
+		_crowd[n].stand_at(_crowd[n]._pos, _crowd[n]._facing, str(cheers[n % cheers.size()]) if cheer else "idle")
+	if _scuffle <= 0.0:
+		for team: Array in _teams:
+			for n in team.size():
+				var member := team[n] as PersonRig
+				if member.visible and not member.is_walking():
+					member.stand_at(member._pos, member._facing, ("clap" if n % 2 == 0 else "fist_pump") if cheer else "idle")
+
+
+## A close fight: the two camps meet on the floor in front of the ring and have words
+## (shouting and pointing; nobody throws anything). After `seconds` they go back.
+func scuffle(seconds: float) -> void:
+	_scuffle = seconds
+	for side in 2:
+		var team: Array = _teams[side]
+		var sx := -1.0 if side == 0 else 1.0
+		for n in team.size():
+			var member := team[n] as PersonRig
+			if not member.visible:
+				continue
+			_scuffle_home.append([member, member._pos, member._facing])
+			member.walk_speed = 2.2
+			member.walk_path([Vector3(sx * 5.0, FLOOR, 5.3), Vector3(sx * (0.55 + 0.7 * float(n)), FLOOR, 5.3 + 0.5 * float(n % 2))] as Array[Vector3])
 
 
 ## Photographers' flashes, for a few seconds after a big moment.
@@ -149,6 +174,20 @@ func flash(seconds: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _scuffle > 0.0:
+		_scuffle -= delta
+		for entry: Array in _scuffle_home:
+			var member := entry[0] as PersonRig
+			if not member.is_walking():
+				# Face the other camp and let them have it.
+				member.stand_at(member._pos, Vector3(-signf(member._pos.x), 0, 0), "rally" if int(member._pos.z * 10.0) % 2 == 0 else "fist_pump")
+		if _scuffle <= 0.0:
+			for entry: Array in _scuffle_home:
+				var member := entry[0] as PersonRig
+				member._still_clip = "idle"
+				member.walk_speed = 1.4
+				member.walk_path([Vector3(signf((entry[1] as Vector3).x) * 5.0, FLOOR, 5.3), entry[1]] as Array[Vector3])
+			_scuffle_home.clear()
 	_flash_time = maxf(0.0, _flash_time - delta)
 	for light in _flashes:
 		light.light_energy = maxf(0.0, light.light_energy - delta * 60.0)

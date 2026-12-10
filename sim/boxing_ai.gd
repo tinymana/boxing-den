@@ -175,9 +175,26 @@ static func _movement(me: FighterState, opp: FighterState, rng: RandomNumberGene
 	var edge := maxf(absf(me.pos.x), absf(me.pos.y))
 	if edge > half - 0.8 and radial < 0.0:
 		move = move * 0.3 + lateral * 0.8 - me.pos.normalized() * 0.5
+	elif edge > half - 0.75:
+		move += -me.pos.normalized() * 0.6 + lateral * 0.4      # work back off the ropes toward the centre
 
 	if rng.randf() < 0.04:
 		me.circle_dir = -me.circle_dir
+	# Rhythm. Nobody glides round the ring non-stop: a boxer sets his feet, then takes a
+	# step or two, then sets again. While set he only moves if the range is badly wrong
+	# or he is being walked onto the ropes.
+	me.foot_ticks -= 1
+	if me.foot_ticks <= 0:
+		me.foot_set = not me.foot_set
+		var busy := me.profile.attr("footwork")               # good movers set for less time
+		me.foot_ticks = rng.randi_range(6, 15) - int(busy * 4.0) if me.foot_set else rng.randi_range(4, 8)
+	var range_error := absf(distance - preferred)
+	var patience := 0.3 if preferred >= me.arm_range() * 0.95 else 0.15      # a pressure fighter keeps coming
+	var crowded := distance < preferred - 0.1              # he is inside my range: give ground now
+	if me.foot_set and range_error < patience and not crowded and edge < half - 0.75:          # never settle with his back near the ropes
+		return Vector2.ZERO
+	if range_error < 0.1:
+		move -= toward * radial                              # close enough: no in-and-out shuffling
 	return move.limit_length(1.0)
 
 

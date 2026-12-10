@@ -9,6 +9,8 @@ extends Node3D
 
 const MODEL_PATH := "res://assets/models/referee.glb"
 const P := "mixamorig_"
+const ROOM := 2.6          # metres he likes to keep from the middle of the action
+const SIZE := 0.96         # a touch smaller than the boxers, who fight in a crouch
 
 var boxers: Array[FighterRig] = []
 var ring_half := 2.9
@@ -25,10 +27,15 @@ var _side := 1.0
 var _moving := false
 var _waving := 0.0
 var _frozen := false              # waving the fight off: he stands where he is
+var _out_of_place := 0.0          # seconds his view of the fight has been bad
 var _between := 0.0               # seconds left of stepping in between the boxers
 ## When set (a Vector3), he walks there and waits instead of following the boxers:
 ## the centre of the ring during introductions, beside the winner at the end.
 var park_at: Variant = null
+## World position his nearer hand goes to (raising the winner's arm), or null.
+var hold_point: Variant = null
+var _hold := 0.0
+var _hold_at := Vector3.ZERO
 ## Replay (see FighterRig): where he stood and what he was doing.
 var clock := 0.0
 var recording := false
@@ -47,8 +54,52 @@ func _ready() -> void:
 	for clip: String in ["idle", "walk", "count"]:
 		if _player.has_animation(clip):
 			_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	# Side steps, so he can shift along the ropes while still watching the fight.
+	if ResourceLoader.exists("res://assets/models/people_clips.glb"):
+		var extra := (load("res://assets/models/people_clips.glb") as PackedScene).instantiate()
+		var extra_player := extra.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var library := _player.get_animation_library(_player.get_animation_library_list()[0])
+		for clip_name: String in ["strafe_left", "strafe_right"]:
+			if extra_player.has_animation(clip_name) and not library.has_animation(clip_name):
+				var clip := extra_player.get_animation(clip_name).duplicate(true) as Animation
+				clip.loop_mode = Animation.LOOP_LINEAR
+				library.add_animation(clip_name, clip)
+		extra.free()
+	var modifier := RigModifier.new()
+	modifier.rig = self
+	_skel.add_child(modifier)
 	_player.playback_default_blend_time = 0.25
 	_player.play("idle")
+
+
+## Runs after his clip each frame: when `hold_point` is set (the winner's wrist) his
+## nearer arm goes up to it.
+func after_animation() -> void:
+	_hold = move_toward(_hold, 1.0 if hold_point != null else 0.0, get_process_delta_time() * 2.5)
+	if _hold <= 0.01 or _skel == null:
+		return
+	if hold_point != null:
+		_hold_at = hold_point
+	var target := _skel.global_transform.affine_inverse() * _hold_at
+	var side := "Left" if target.x > 0.0 else "Right"
+	var upper := _skel.find_bone(P + side + "Arm")
+	var lower := _skel.find_bone(P + side + "ForeArm")
+	var hand := _skel.find_bone(P + side + "Hand")
+	var shoulder := _skel.get_bone_global_pose(upper).origin
+	var elbow_now := _skel.get_bone_global_pose(lower).origin
+	var hand_now := _skel.get_bone_global_pose(hand).origin
+	var solved := FighterRig._ik(shoulder, target, shoulder.distance_to(elbow_now), elbow_now.distance_to(hand_now), Vector3(signf(target.x) * 0.4, -0.3, 0.2))
+	_swing(upper, elbow_now, solved[0])
+	_swing(lower, _skel.get_bone_global_pose(hand).origin, _skel.get_bone_global_pose(lower).origin + ((solved[1] as Vector3) - (solved[0] as Vector3)))
+
+
+func _swing(index: int, from_point: Vector3, to_point: Vector3) -> void:
+	var pose := _skel.get_bone_global_pose(index)
+	var a := (from_point - pose.origin).normalized()
+	var b := (to_point - pose.origin).normalized()
+	if absf(a.dot(b)) > 0.9999:
+		return
+	_skel.set_bone_global_pose(index, Transform3D(Basis(Quaternion.IDENTITY.slerp(Quaternion(a, b), _hold)) * pose.basis, pose.origin))
 
 
 func show_replay(time: float) -> void:
@@ -120,7 +171,7 @@ func _process(delta: float) -> void:
 	var line := b - a
 	var across := Vector3(-line.z, 0.0, line.x).normalized() if line.length() > 0.05 else Vector3(0, 0, 1)
 
-	var goal := mid + across * _side * 1.9
+	var goal := mid + across * _side * ROOM
 	var look := mid
 	if park_at != null:
 		goal = park_at
@@ -139,7 +190,7 @@ func _process(delta: float) -> void:
 		goal = mid + across * _side * 0.8
 	else:
 		# Pick the side that keeps him inside the ropes and needs the shorter walk.
-		var other_side := mid - across * _side * 1.9
+		var other_side := mid - across * _side * ROOM
 		var limit := ring_half - 0.5
 		var goal_out := maxf(absf(goal.x), absf(goal.z)) > limit
 		var other_out := maxf(absf(other_side.x), absf(other_side.z)) > limit
@@ -149,38 +200,56 @@ func _process(delta: float) -> void:
 	var limit_all := ring_half - 0.35
 	goal = Vector3(clampf(goal.x, -limit_all, limit_all), 0.0, clampf(goal.z, -limit_all, limit_all))
 
+	# A real referee plants himself where he can see both men and only moves when the
+	# action has left him behind: too close, too far, or looking at one boxer's back.
+	var urgent := park_at != null or counting_over >= 0 or _between > 0.0 or breaking
+	if not urgent and not _moving:
+		var from_mid := _pos - mid
+		var range_now := from_mid.length()
+		var side_on := absf(from_mid.normalized().dot(line.normalized())) if line.length() > 0.05 and range_now > 0.05 else 0.0
+		var good := range_now > ROOM - 0.75 and range_now < ROOM + 1.3 and side_on < 0.78
+		_out_of_place = 0.0 if good else _out_of_place + delta
+		if _out_of_place < 0.7:
+			goal = _pos                   # happy where he is: stand and watch
 	var to_goal := goal - _pos
 	var distance := to_goal.length()
 	var speed := 0.0
-	if distance > 0.35 or (_moving and distance > 0.12):
-		speed = clampf(distance * 2.2, 0.5, 2.4 if counting_over >= 0 or breaking else 1.5)
+	if distance > 0.35 or (_moving and distance > 0.15):
+		speed = clampf(distance * 2.2, 0.5, 2.4 if counting_over >= 0 or breaking else 1.3)
 		_pos += to_goal.normalized() * minf(speed * delta, distance)
 		_moving = true
 	else:
+		if _moving:
+			_out_of_place = 0.0
 		_moving = false
 	# Never stand inside a boxer.
 	for boxer in boxers:
 		var p := boxer.head_point()
 		p.y = 0.0
 		var gap := _pos - p
-		var keep := 0.5 if _between > 0.0 else 0.9
+		var keep := 0.5 if _between > 0.0 else (0.9 if breaking or park_at != null else ROOM - 1.0)
 		if gap.length() < keep and gap.length() > 0.001 and counting_over < 0:
 			_pos = p + gap.normalized() * keep
 
 	var want := look - _pos
 	want.y = 0.0
-	if _moving and counting_over < 0 and distance > 1.2:
+	if _moving and counting_over < 0 and distance > 2.2:
 		want = want.normalized() * 0.5 + to_goal.normalized() * 0.5
 	if want.length() > 0.05:
 		_facing = _facing.lerp(want.normalized(), 1.0 - exp(-8.0 * delta)).normalized()
 	var left := Vector3.UP.cross(_facing).normalized()
-	_model.transform = Transform3D(Basis(left, Vector3.UP, _facing), _pos + Vector3(0, _floor, 0))
+	_model.transform = Transform3D(Basis(left, Vector3.UP, _facing).scaled(Vector3.ONE * SIZE), _pos + Vector3(0, _floor * SIZE, 0))
 
 	var clip := "idle"
 	_player.speed_scale = 1.0
 	if _moving:
 		clip = "walk"
 		_player.speed_scale = clampf(speed / 1.37, 0.6, 1.7)
+		# A short shift across his own front: side-step, eyes still on the boxers.
+		var sideways := to_goal.normalized().dot(left)
+		if absf(sideways) > 0.75 and distance < 2.2 and counting_over < 0 and _player.has_animation("strafe_left"):
+			clip = "strafe_left" if sideways > 0.0 else "strafe_right"
+			_player.speed_scale = clampf(speed / 0.51, 0.7, 2.0)
 	elif counting_over >= 0:
 		clip = "count"
 	if _player.current_animation != clip:

@@ -21,11 +21,16 @@ varying float phase;
 void vertex() {
 	tone = INSTANCE_CUSTOM.rgb;
 	phase = INSTANCE_CUSTOM.a;
+	// Every seat holds three figures: one sitting quietly and the two ends of a clap or
+	// cheer taken from motion capture. Only one is drawn at a time (COLOR.a says which
+	// this is); flipping between the two ends is what makes the crowd clap.
+	float keen = step(phase, excite * 1.15 + 0.06);            // the keenest react first; a few never sit still
+	float beat = step(0.5, fract(TIME * (1.5 + phase * 1.3) + phase * 9.0));
+	float role = COLOR.a;
+	float on = role > 0.75 ? 1.0 - keen : (role > 0.25 ? keen * (1.0 - beat) : keen * beat);
 	float up = smoothstep(0.4, 1.3, VERTEX.y);
-	float keen = clamp(excite * 1.6 - phase * 0.6, 0.0, 1.0);     // some people react sooner than others
-	VERTEX.x += sin(TIME * (1.1 + phase) + phase * 40.0) * (0.02 + 0.03 * keen) * up;
-	VERTEX.y += max(0.0, sin(TIME * (2.0 + phase * 2.0 + keen * 5.0) + phase * 17.0) - 0.6 + keen * 0.9) * (0.06 + 0.09 * keen) * up;
-	VERTEX.y += keen * 0.22 * smoothstep(0.2, 0.6, VERTEX.y);     // rising out of the seat
+	VERTEX.x += sin(TIME * (1.1 + phase) + phase * 40.0) * 0.02 * up;
+	VERTEX *= on;
 }
 void fragment() {
 	vec3 c = COLOR.rgb;
@@ -113,7 +118,7 @@ static func build(parent: Node3D, ring_half: float, low_fx: bool = false) -> Dic
 	_branding(parent, half)
 	info["crowd_material"] = _house(parent, low_fx)
 	# The ring announcer: in the ring for the introductions and the result, out of it for the fight.
-	info["announcer"] = _prop(parent, "singer", Vector3(0.9, 0, -0.9), 1.8, Vector3(0, 0, 1))
+	info["announcer"] = _prop(parent, "singer", Vector3(1.85, 0, -0.5), 1.8, Vector3(-0.3, 0, 1))
 
 	# Lighting rig: four warm spots over the ring, a cool rim, and a dim fill.
 	var spot_positions := [Vector3(-3.2, 7.5, -3.2), Vector3(3.2, 7.5, -3.2), Vector3(3.2, 7.5, 3.2), Vector3(-3.2, 7.5, 3.2)]
@@ -329,11 +334,13 @@ static func _house(parent: Node3D, low_fx: bool) -> ShaderMaterial:
 	staff = _ringside(parent, floor_y, first_tier)
 	if Game.has_arg("nocrowd"):
 		seats.clear()       # developer switch: quicker test renders
-	# Blender-built spectators (blender/build_crowd.py): four seated poses, drawn in batches.
+	# Blender-built spectators (blender/build_crowd.py), drawn in batches.
 	# Per person: clothes colour (instance colour), skin tone and a sway phase (custom data).
 	var crowd_scene := (load("res://assets/models/crowd.glb") as PackedScene).instantiate()
 	var poses: Array[Mesh] = []
-	for node in crowd_scene.find_children("*", "MeshInstance3D", true, false):
+	var pose_nodes := crowd_scene.find_children("*", "MeshInstance3D", true, false)
+	pose_nodes.sort_custom(func(a: Node, b: Node) -> bool: return int(str(a.name).get_slice("_", 1)) < int(str(b.name).get_slice("_", 1)))
+	for node in pose_nodes:
 		poses.append((node as MeshInstance3D).mesh)
 	crowd_scene.free()
 	var crowd_shader := Shader.new()
@@ -342,18 +349,23 @@ static func _house(parent: Node3D, low_fx: bool) -> ShaderMaterial:
 	crowd_mat.shader = crowd_shader
 	var shirts := [Color("#1d1d22"), Color("#2a2326"), Color("#3a1a1c"), Color("#22262e"), Color("#4a4640"), Color("#77726b"), Color("#5a1f22"), Color("#15161a"), Color("#9a958f"), Color("#27303f"), Color("#b9b2a6")]
 	var skins := [Color("#d2a37f"), Color("#b98562"), Color("#8a5c40"), Color("#5c3b28"), Color("#e0b999")]
-	var weights := [0.5, 0.2, 0.18, 0.12]     # mostly watching; some lean in, some are up
-	var groups: Array = [[], [], [], []]
-	for seat in seats:
-		var roll := rng.randf()
-		var pick := 0
-		while pick < 3 and roll > float(weights[pick]):
-			roll -= float(weights[pick])
-			pick += 1
-		(groups[pick] as Array).append(seat)
-	for seat in staff:
-		(groups[0] as Array).append(seat)     # commentators and judges sit and watch
-	for pose in mini(poses.size(), 4):
+	# Mesh order from the file: two quiet poses, then pairs (two ends of each movement).
+	var pairs := maxi((poses.size() - 2) / 2, 0)
+	var groups: Array = []
+	for pose in poses.size():
+		groups.append([])
+	for seat in seats + staff:
+		var is_staff: bool = seat in staff
+		var shirt: Color = Color("#14161c") if is_staff else shirts[rng.randi() % shirts.size()]
+		var tone: Color = skins[rng.randi() % skins.size()]
+		var keenness := 2.0 if is_staff else rng.randf()        # commentators and judges stay seated
+		var data := Color(tone.r, tone.g, tone.b, keenness)
+		(groups[0 if is_staff or rng.randf() < 0.7 else 1] as Array).append([seat, Color(shirt.r, shirt.g, shirt.b, 1.0), data])
+		if pairs > 0 and not is_staff:
+			var pair := rng.randi() % pairs
+			(groups[2 + pair * 2] as Array).append([seat, Color(shirt.r, shirt.g, shirt.b, 0.5), data])
+			(groups[3 + pair * 2] as Array).append([seat, Color(shirt.r, shirt.g, shirt.b, 0.0), data])
+	for pose in poses.size():
 		var members: Array = groups[pose]
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -362,11 +374,9 @@ static func _house(parent: Node3D, low_fx: bool) -> ShaderMaterial:
 		batch.mesh = poses[pose]
 		batch.instance_count = members.size()
 		for n in members.size():
-			batch.set_instance_transform(n, members[n])
-			var is_staff := pose == 0 and n >= members.size() - staff.size()
-			batch.set_instance_color(n, Color("#14161c") if is_staff else shirts[rng.randi() % shirts.size()])
-			var tone: Color = skins[rng.randi() % skins.size()]
-			batch.set_instance_custom_data(n, Color(tone.r, tone.g, tone.b, rng.randf()))
+			batch.set_instance_transform(n, members[n][0])
+			batch.set_instance_color(n, members[n][1])
+			batch.set_instance_custom_data(n, members[n][2])
 		var people := MultiMeshInstance3D.new()
 		people.name = "Crowd%d" % pose
 		people.multimesh = batch

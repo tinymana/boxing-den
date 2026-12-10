@@ -11,3 +11,4 @@ addons/blood_vfx/
 
 # Sound effects supplied by the studio from licensed libraries: kept out of the public repo.
 audio/sfx/*.mp3
+audio/music/*.mp3

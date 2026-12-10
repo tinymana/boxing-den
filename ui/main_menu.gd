@@ -13,6 +13,7 @@ var _menu: VBoxContainer
 
 
 func _ready() -> void:
+	Music.play("menu")
 	var backdrop := ColorRect.new()
 	backdrop.color = Color.BLACK
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)

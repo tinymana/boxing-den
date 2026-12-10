@@ -83,6 +83,23 @@ static func _library() -> AnimationLibrary:
 		_clips.add_animation(clip_name, clip)
 		_clip_hips[str(clip_name)] = source_hips
 	source.free()
+	# Crowd clips (clapping, cheering, arguing) from the supplied motion capture.
+	if ResourceLoader.exists("res://assets/models/people_clips.glb"):
+		var extra := (load("res://assets/models/people_clips.glb") as PackedScene).instantiate()
+		var extra_skel := extra.find_child("Skeleton3D", true, false) as Skeleton3D
+		var extra_hips := extra_skel.get_bone_global_rest(extra_skel.find_bone(P + "Hips")).origin.y
+		var extra_player := extra.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		for clip_name in extra_player.get_animation_list():
+			var clip := extra_player.get_animation(clip_name).duplicate(true) as Animation
+			for track in range(clip.get_track_count() - 1, -1, -1):
+				var kind := clip.track_get_type(track)
+				var is_hips := str(clip.track_get_path(track)).ends_with(P + "Hips")
+				if kind == Animation.TYPE_SCALE_3D or (kind == Animation.TYPE_POSITION_3D and not is_hips):
+					clip.remove_track(track)
+			clip.loop_mode = Animation.LOOP_LINEAR
+			_clips.add_animation(clip_name, clip)
+			_clip_hips[str(clip_name)] = extra_hips
+		extra.free()
 	var boxing := FighterRig._clip_library()
 	for pair: Array in [["sit", "sitting_idle"], ["cheer", "victory"]]:
 		if boxing.has_animation(str(pair[1])):

@@ -13,11 +13,11 @@
   },
 
   "movement": {
-    "base_speed": 1.25,
+    "base_speed": 1.15,
     "inside_distance": 1.1,
     "arm_range_base": 0.5,
     "arm_range_per_reach": 0.42,
-    "punching_speed_factor": 0.6,
+    "punching_speed_factor": 0.2,
     "ropes_zone": 0.6,
     "ropes_defense_penalty": 0.14
   },

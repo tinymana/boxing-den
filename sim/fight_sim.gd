@@ -311,8 +311,11 @@ func _move_fighters() -> void:
 		var o := fighters[1 - f.index]
 		if f.pos.length() < o.pos.length():
 			f.add_stat("centre_ticks")
+		# Pressure: walking the other man down, or standing in his chest at close range by choice.
 		if f.move_dir.dot((o.pos - f.pos).normalized()) > 0.3:
 			f.add_stat("pressure_ticks")
+		elif f.preferred_distance() < f.arm_range() * 0.95 and f.pos.distance_to(o.pos) <= f.preferred_distance() + 0.1:
+			f.add_stat("pressure_ticks", 0.05)
 
 
 # --- Punch resolution -------------------------------------------------------

@@ -26,6 +26,8 @@ var _rng := RandomNumberGenerator.new()
 var _last_comment_ms := 0
 
 
+var _decision: Label
+
 func _ready() -> void:
 	layer = 5
 	_lines = SimConfig.load_json("res://data/commentary.json")
@@ -299,6 +301,21 @@ func _picture(path: String, size: Vector2) -> TextureRect:
 
 func replay_tag(show_it: bool) -> void:
 	_replay_tag.visible = show_it
+
+
+## The official scorecards, read out one at a time before the decision. Pass [] to clear.
+func decision_lines(lines: Array) -> void:
+	if _decision == null:
+		_decision = UIKit.label("", 40, Color.WHITE, "display")
+		_decision.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		_decision.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_decision.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_decision.offset_bottom = -170.0
+		_decision.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_decision.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+		_decision.add_theme_constant_override("shadow_outline_size", 12)
+		_root.add_child(_decision)
+	_decision.text = "\n".join(PackedStringArray(lines))
 
 
 func banner(text: String, seconds: float = 1.6, color: Color = Color.WHITE) -> void:

@@ -64,11 +64,11 @@ void fragment() {
 	vec3 shade = clamp(vec3(lum) / max(brightness, vec3(0.012)), 0.0, 2.2);
 	vec3 c = base;
 	// Tired skin flushes; wet skin is a little darker.
-	c = mix(c, c * skin_tint * mix(vec3(1.0), vec3(1.1, 0.93, 0.9), sweat) * mix(1.0, 0.84, sweat), mask.a);
+	c = mix(c, c * skin_tint * mix(vec3(1.0), vec3(1.06, 0.95, 0.93), sweat) * mix(1.0, 0.9, sweat), mask.a);
 	c = mix(c, trunks_color * shade.r, mask.r);
 	c = mix(c, glove_color * shade.g, mask.g);
 	c = mix(c, boot_color * shade.b, mask.b);
-	float rough = mix(0.78, mix(0.62, 0.22, sweat), mask.a);
+	float rough = mix(0.78, mix(0.66, 0.4, sweat), mask.a);
 	float height = 0.0;
 	if (use_damage) {
 		vec4 d0 = texture(damage_tex, UV);
@@ -107,8 +107,8 @@ void fragment() {
 	ALBEDO = c;
 	// Sweat: skin goes from matte to wet.
 	ROUGHNESS = rough;
-	SPECULAR = mix(0.4, mix(0.5, 0.85, sweat), mask.a);
-	CLEARCOAT = mask.a * sweat * 0.8;          // the film of water over the skin
+	SPECULAR = mix(0.4, mix(0.45, 0.6, sweat), mask.a);
+	CLEARCOAT = mask.a * sweat * 0.3;          // the film of water over the skin
 	if (use_damage && !use_normal) {
 		// Raised bruises and scars, sunken cuts: bend the light from the height alone.
 		vec3 px = dFdx(VERTEX); vec3 py = dFdy(VERTEX);
@@ -117,7 +117,7 @@ void fragment() {
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - 0.004 * grad);
 	}
-	CLEARCOAT_ROUGHNESS = 0.1;
+	CLEARCOAT_ROUGHNESS = 0.25;
 	if (use_normal) { NORMAL_MAP = texture(normal_tex, UV).rgb; }
 }
 """
@@ -149,6 +149,15 @@ var mode: Mode = Mode.STANCE
 
 ## Where the simulation says this boxer is, and what he is facing.
 var target_pos := Vector3.ZERO
+const BODY_ROOM := 0.3            # extra metres between the two when the simulation has them at close range
+const CHEST_ROOM := 0.46          # nearest two chests may come (centre to centre), metres at model scale
+const HEAD_ROOM := 0.27
+var ring_limit := 2.55            # how far from the centre a body may stand (set from the ring)
+var raise_arm := -1               # 0 left, 1 right: that arm goes straight up (the decision)
+var _raise := 0.0
+var _raise_side := 0
+var _wrist_world := Vector3.ZERO
+var _push := Vector3.ZERO         # collision correction, eased
 var face_point := Vector3(0, 0, 1)
 var hurt := false
 var guarding := false
@@ -341,7 +350,32 @@ static func _clip_library() -> AnimationLibrary:
 				clip.remove_track(track)
 		_shared_clips.add_animation(clip_name, clip)
 	source.free()
+	# A plain walk (for the walk to the ring) comes from the referee's clips, refitted to
+	# the leg length the boxing clips assume.
+	var other := (load("res://assets/models/referee.glb") as PackedScene).instantiate()
+	var other_skel := other.find_child("Skeleton3D", true, false) as Skeleton3D
+	var other_player := other.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	for pair: Array in [["walk", "walk"], ["idle", "stand"]]:
+		if other_player == null or not other_player.has_animation(str(pair[0])) or _shared_clips.has_animation(str(pair[1])):
+			continue
+		var fit := CLIP_HIPS_HEIGHT / maxf(other_skel.get_bone_global_rest(other_skel.find_bone(P + "Hips")).origin.y, 0.1)
+		var walk := other_player.get_animation(str(pair[0])).duplicate(true) as Animation
+		for track in range(walk.get_track_count() - 1, -1, -1):
+			var kind := walk.track_get_type(track)
+			var is_hips := str(walk.track_get_path(track)).ends_with(P + "Hips")
+			if kind == Animation.TYPE_SCALE_3D or (kind == Animation.TYPE_POSITION_3D and not is_hips):
+				walk.remove_track(track)
+			elif kind == Animation.TYPE_POSITION_3D:
+				for key in walk.track_get_key_count(track):
+					walk.track_set_key_value(track, key, (walk.track_get_key_value(track, key) as Vector3) * fit)
+		walk.loop_mode = Animation.LOOP_LINEAR
+		_shared_clips.add_animation(str(pair[1]), walk)
+	other.free()
 	return _shared_clips
+
+
+func wrist_point() -> Vector3:
+	return _wrist_world
 
 
 func head_point() -> Vector3:
@@ -539,7 +573,7 @@ func set_condition(cut_values: Array, bleed_values: Array, swelling_values: Arra
 	if _skin_material != null:
 		# He starts dry; the shine builds with the work he has done.
 		_sweat = maxf(_sweat, fatigue)
-		_skin_material.set_shader_parameter("sweat", clampf(0.15 + _sweat * 1.1, 0.0, 1.0))
+		_skin_material.set_shader_parameter("sweat", clampf(0.05 + _sweat * 0.95, 0.0, 1.0))
 	if _drip != null:
 		_drip.emitting = _sweat > 0.6 and mode != Mode.SEATED
 
@@ -580,7 +614,15 @@ func _process(delta: float) -> void:
 			if gap.length() > 0.05:
 				var toward := gap.normalized()
 				goal += toward * maxf(0.0, (gap.length() - 0.5) * 0.5) + Vector3(-toward.z, 0, toward.x) * 0.09
-		_root = _root.lerp(goal, 1.0 - exp(-(6.0 if mode == Mode.CLINCH else 14.0) * delta))
+		elif opponent != null and opponent.mode != Mode.DOWN:
+			# The simulation tracks each boxer as a point; bodies have depth. Stand them
+			# far enough apart that a leaning, punching body does not pass into the other.
+			var apart := target_pos - opponent.target_pos
+			var gap := apart.length()
+			if gap > 0.05 and gap < 1.9:
+				goal += apart / gap * 0.5 * BODY_ROOM * clampf((1.9 - gap) / 0.8, 0.0, 1.0)
+		goal = Vector3(clampf(goal.x, -ring_limit, ring_limit), goal.y, clampf(goal.z, -ring_limit, ring_limit))       # bodies stay inside the ropes
+		_root = _root.lerp(goal, 1.0 - exp(-(6.0 if mode == Mode.CLINCH else 9.0) * delta))
 	if delta > 0.0:
 		_velocity = _velocity.lerp((_root - before) / delta, 1.0 - exp(-8.0 * delta))
 	var want := face_point - _root
@@ -591,6 +633,7 @@ func _process(delta: float) -> void:
 	_sway_vel += (-140.0 * _sway - 17.0 * _sway_vel) * delta
 	_sway += _sway_vel * delta
 	_sway = _sway.limit_length(0.45)
+	_keep_apart(delta)
 	_place_model()
 
 	match mode:
@@ -610,6 +653,24 @@ func _process(delta: float) -> void:
 				_player.seek(_show_loop.x, true)
 
 
+## Collision: whatever the clips do (lunges, lean, a stagger), chests and heads never
+## pass through the other man. Uses where both bodies were last frame and eases each
+## boxer back by half of any overlap.
+func _keep_apart(delta: float) -> void:
+	var want := Vector3.ZERO
+	if opponent != null and mode == Mode.STANCE and opponent.mode != Mode.DOWN and _chest_world != Vector3.ZERO:
+		for pair: Array in [[_chest_world, opponent._chest_world, CHEST_ROOM], [_head_world, opponent._head_world, HEAD_ROOM], [_chest_world, opponent._head_world, HEAD_ROOM + 0.06], [_head_world, opponent._chest_world, HEAD_ROOM + 0.06]]:
+			var away: Vector3 = (pair[0] as Vector3) - (pair[1] as Vector3)
+			away.y = 0.0
+			var overlap := float(pair[2]) * _k - away.length()
+			if overlap > 0.0 and away.length() > 0.01:
+				var push := away.normalized() * overlap * 0.5
+				if push.length() > want.length():
+					want = push
+	# _push already moved the body last frame, so what is measured is what is left over.
+	_push = (_push + want).limit_length(0.3) if want != Vector3.ZERO else _push.lerp(Vector3.ZERO, 1.0 - exp(-4.0 * delta))
+
+
 func _frame() -> Transform3D:
 	var left := Vector3.UP.cross(_fwd).normalized()
 	return Transform3D(Basis(left, Vector3.UP, _fwd), _root)
@@ -619,7 +680,7 @@ func _place_model() -> void:
 	if _model == null:
 		return
 	var frame := _frame()
-	_model.transform = Transform3D(frame.basis * Basis.from_scale(Vector3(_k * _build, _k, _k * _build)), frame.origin - Vector3(0, _seat_drop + _floor * _k, 0))
+	_model.transform = Transform3D(frame.basis * Basis.from_scale(Vector3(_k * _build, _k, _k * _build)), frame.origin + _push - Vector3(0, _seat_drop + _floor * _k, 0))
 
 
 func _play_base(clip: String, blend: float) -> void:
@@ -703,6 +764,23 @@ func after_animation() -> void:
 		_aim_punch()
 	if _clinch > 0.01:
 		_hold_clinch()
+	_raise = move_toward(_raise, 1.0 if raise_arm >= 0 else 0.0, _delta * 2.2)
+	if _raise > 0.01:
+		# The winner's arm, straight up (the referee holds the wrist).
+		if raise_arm >= 0:
+			_raise_side = raise_arm
+		var name := "Left" if _raise_side == 0 else "Right"
+		var upper := _bone(name + "Arm")
+		var lower := _bone(name + "ForeArm")
+		var hand := _bone(name + "Hand")
+		var shoulder := _skel.get_bone_global_pose(upper).origin
+		var elbow_now := _skel.get_bone_global_pose(lower).origin
+		var reach := shoulder.distance_to(elbow_now) + elbow_now.distance_to(_skel.get_bone_global_pose(hand).origin)
+		var target := shoulder + Vector3((0.1 if _raise_side == 0 else -0.1), 1.0, 0.03).normalized() * reach * 0.985
+		var solved := _ik(shoulder, target, shoulder.distance_to(elbow_now), reach - shoulder.distance_to(elbow_now), Vector3(0.3 if _raise_side == 0 else -0.3, 0, -0.2))
+		_turn_toward(upper, elbow_now, solved[0], _raise)
+		_turn_toward(lower, _skel.get_bone_global_pose(hand).origin, _skel.get_bone_global_pose(lower).origin + ((solved[1] as Vector3) - (solved[0] as Vector3)), _raise)
+		_wrist_world = _skel.global_transform * _skel.get_bone_global_pose(hand).origin
 	if mode == Mode.STANCE or mode == Mode.CLINCH:
 		_lock_feet()
 	else:
@@ -818,7 +896,7 @@ func sweat_level() -> float:
 
 ## Sweat flying off his head when a punch lands, thrown the way the punch was going.
 func sweat_spray(direction: Vector3, strength: float) -> void:
-	var spray := _droplets(int(10.0 + 30.0 * strength * _sweat), 0.55)
+	var spray := _droplets(int(4.0 + 16.0 * strength * _sweat), 0.45)
 	spray.one_shot = true
 	spray.explosiveness = 0.95
 	spray.direction = (direction.normalized() + Vector3(0, 0.35, 0)).normalized()
@@ -834,14 +912,14 @@ func sweat_spray(direction: Vector3, strength: float) -> void:
 func _droplets(count: int, lifetime: float) -> CPUParticles3D:
 	if _drop_mesh == null:
 		_drop_mesh = SphereMesh.new()
-		_drop_mesh.radius = 0.006
-		_drop_mesh.height = 0.016
+		_drop_mesh.radius = 0.0022
+		_drop_mesh.height = 0.007
 		_drop_mesh.radial_segments = 4
 		_drop_mesh.rings = 2
 		var water := StandardMaterial3D.new()
 		water.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		water.albedo_color = Color(0.92, 0.95, 1.0, 0.75)
+		water.albedo_color = Color(0.92, 0.95, 1.0, 0.5)
 		_drop_mesh.material = water
 	var drops := CPUParticles3D.new()
 	drops.mesh = _drop_mesh
@@ -849,8 +927,8 @@ func _droplets(count: int, lifetime: float) -> CPUParticles3D:
 	drops.lifetime = lifetime
 	drops.gravity = Vector3(0, -9.8, 0)
 	drops.local_coords = false
-	drops.scale_amount_min = 0.7
-	drops.scale_amount_max = 1.6
+	drops.scale_amount_min = 0.6
+	drops.scale_amount_max = 1.2
 	return drops
 
 

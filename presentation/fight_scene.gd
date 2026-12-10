@@ -57,6 +57,11 @@ const BLOOD_SPURT := "res://addons/blood_vfx/effects/stab_spurt.tscn"
 var _arriving: Array = []       # per boxer: unhealed marks from earlier fights
 var _scars: Array = []          # per boxer: permanent scars
 var _recorded := false
+var _ceremony := 0.0            # seconds since the fight ended
+var _announce_at := 14.0
+var _reveal_at := 19.0
+var _revealed := false
+var _scuffle_due := false
 
 func _ready() -> void:
 	_player = Game.player_index
@@ -168,6 +173,7 @@ func _ready() -> void:
 		_crowd_heat = 0.7
 		hud.comment("intro", "", "", 0, true)
 		hud.opening_titles(INTRO_TITLES)
+		Music.play("intro")
 		referee.park_at = Vector3(0, 0, -1.2)
 
 
@@ -176,6 +182,8 @@ func _process(delta: float) -> void:
 	if _announcer != null:
 		_announcer.visible = state == State.FINISH or (state == State.INTRO and _intro_time < INTRO_WALK)
 	_crowd_heat = maxf(0.0, _crowd_heat - delta * 0.12)
+	if Game.has_arg("heat"):
+		_crowd_heat = float(Game.arg("heat"))          # developer check: hold the crowd at one level
 	if _crowd != null:
 		_crowd.set_shader_parameter("excite", clampf(_crowd_heat, 0.0, 1.0))
 	if _sfx != null:
@@ -214,8 +222,11 @@ func _process(delta: float) -> void:
 				if _timer <= 0.0:
 					_on_corner_finished(false)
 		State.FINISH:
+			_run_ceremony(delta)
 			_timer -= delta
-			if _timer <= 0.0 or Input.is_action_just_pressed("ui_accept"):
+			if Input.is_action_just_pressed("ui_accept") and not _revealed:
+				_ceremony = maxf(_ceremony, _announce_at - 0.05)       # skip the build-up, not the verdict
+			elif _timer <= 0.0 or (_revealed and _ceremony > _reveal_at + 1.0 and Input.is_action_just_pressed("ui_accept")):
 				Game.last_result = sim.result
 				_record_injuries()
 				Game.goto(RESULTS_SCENE)
@@ -536,8 +547,11 @@ func _run_intro(delta: float) -> void:
 		if before < at and _intro_time >= at and _intro_time < INTRO_WALK:
 			# Out of the tunnel and down the aisle, with the ring announcer's introduction.
 			hud.hide_tale_of_the_tape()
+			Music.play("walkout_%d" % n, 3.0)
 			rigs[n].visible = true
-			rigs[n].walk_on("entry_1", 0.1, 1.6, 1.25)
+			# A real walk, timed so the feet cover the ground he actually travels.
+			var pace := AISLE_START.distance_to(AISLE_END) / (until - at - 0.3)
+			rigs[n].walk_on("walk", 0.0, 0.0, pace / 1.37 * 1.8 / maxf(sim.fighters[n].profile.height_cm / 100.0, 1.0))
 			if people != null:
 				people.walk_out(n, AISLE_START, AISLE_END, until - at - 0.3)
 			hud.announce("ring_intro_first" if n == 0 else "ring_intro_second", _name_values(n))
@@ -558,6 +572,7 @@ func _run_intro(delta: float) -> void:
 	if before < INTRO_WALK and _intro_time >= INTRO_WALK:
 		hud.hide_tale_of_the_tape()
 		hud.banner("SECONDS OUT", 1.6)
+		Music.stop()
 		for rig in rigs:
 			rig.stand()
 		if not _dev_camera:
@@ -631,6 +646,89 @@ func _record_injuries() -> void:
 		BoxerHistory.record(str(Game.fighter_ids[n]), sim.result["wear"][n], Game.fight_seed + n)
 
 
+## The end of the fight, the way it goes on the night: the referee brings both men to the
+## centre, the cards are read one at a time, the ring announcer gives the verdict, and
+## only then does the referee raise the winner's hand.
+func _run_ceremony(delta: float) -> void:
+	var before := _ceremony
+	_ceremony += delta
+	var winner := int(sim.result["winner"])
+	var method := str(sim.result["method"])
+	var stopped := method.contains("KO")
+	var marks: Array[Vector3] = [Vector3(-0.72, 0, 0.15), Vector3(0.72, 0, 0.15)]
+	var gather_from := 5.0 if stopped else 1.5
+	if _ceremony >= gather_from and not _revealed:
+		referee.park_at = Vector3(0, 0, -0.05)
+		for n in 2:
+			if stopped and method == "KO" and n != winner:
+				continue                      # he is still down, being looked after
+			var rig := rigs[n]
+			var to_mark := marks[n] - rig.target_pos
+			if to_mark.length() > 0.05:
+				if rig.mode != FighterRig.Mode.SHOW or rig._show_clip != "walk":
+					rig.perform("walk")
+				var step := to_mark.limit_length(1.0 * delta)
+				rig.snap_to(rig.target_pos + step, rig.target_pos + step * 40.0)
+			elif rig._show_clip != "stand":
+				rig.perform("stand")
+				rig.snap_to(marks[n], marks[n] + Vector3(0, 0, 5))
+	if not stopped:
+		if before < 3.0 and _ceremony >= 3.0:
+			Music.play("decision", -6.0)
+			hud.banner("TO THE SCORECARDS", 2.4)
+			if _scuffle_due:
+				people.scuffle(9.0)
+				hud.comment("scuffle", "", "", 0, true)
+		if before < 5.5 and _ceremony >= 5.5 and not _dev_camera:
+			camera.fixed_view(Vector3(0.0, 1.5, 2.65), Vector3(0, 1.32, 0), 52.0)
+		# The cards, one at a time.
+		var cards: Array = sim.result.get("scorecards", [])
+		var official: Array = []
+		for card: Dictionary in cards:
+			if bool(card.get("official", true)):
+				official.append(card)
+		for n in official.size():
+			var at := 6.5 + 2.4 * float(n)
+			if before < at and _ceremony >= at:
+				var lines: Array = []
+				for shown in n + 1:
+					var totals: Array = official[shown]["totals"]
+					var who := "EVEN" if int(totals[0]) == int(totals[1]) else _surname(0 if int(totals[0]) > int(totals[1]) else 1).to_upper()
+					lines.append("%s   %d - %d   %s" % [str(official[shown]["judge"]).to_upper(), maxi(int(totals[0]), int(totals[1])), mini(int(totals[0]), int(totals[1])), who])
+				hud.decision_lines(lines)
+				AudioEvents.sfx("crowd_ooh", 0.6)
+	if before < _announce_at and _ceremony >= _announce_at:
+		if winner < 0:
+			hud.announce("ring_result_draw", {}, 0.0)
+		else:
+			var line: String = {"UD": "ring_result_ud", "SD": "ring_result_sd", "MD": "ring_result_md"}.get(method, "ring_result_ko")
+			hud.announce(line, _name_values(winner), 0.0)
+	if before < _reveal_at and _ceremony >= _reveal_at:
+		_revealed = true
+		_timer = 11.0
+		_crowd_heat = 1.6
+		Music.play("result")
+		hud.decision_lines([])
+		if people != null:
+			people.flash(8.0)
+		if winner < 0:
+			hud.banner("DRAW", 5.0)
+		else:
+			hud.banner(_surname(winner).to_upper() + " WINS", 5.0, UIKit.GOLD_HI)
+			# Boxer 0 stands on the referee's right, so it is his left arm that goes up.
+			rigs[winner].raise_arm = winner
+			if not (stopped and method == "KO"):
+				rigs[1 - winner].mode = FighterRig.Mode.DEJECTED
+			if stopped and not _dev_camera:
+				camera.fixed_view(Vector3(0.0, 1.5, 2.65), Vector3(0, 1.32, 0), 52.0)
+	if _revealed and winner >= 0:
+		referee.hold_point = rigs[winner].wrist_point() if rigs[winner].wrist_point() != Vector3.ZERO else null
+		if _ceremony >= _reveal_at + 4.0 and rigs[winner].raise_arm >= 0:
+			rigs[winner].raise_arm = -1
+			referee.hold_point = null
+			rigs[winner].mode = FighterRig.Mode.CELEBRATE
+
+
 func _finish_fight() -> void:
 	if state == State.FINISH or state == State.REPLAY:
 		return
@@ -640,38 +738,35 @@ func _finish_fight() -> void:
 			return
 	state = State.FINISH
 	if people != null:
-		people.flash(8.0)
 		people.clear_card()
-	_crowd_heat = 1.6
-	_timer = 12.0
+	_crowd_heat = 1.0
+	_ceremony = 0.0
+	_revealed = false
+	_timer = 9999.0            # set when the winner is announced
 	hud.set_hud_visible(true)
 	var winner := int(sim.result["winner"])
 	var method := str(sim.result["method"])
+	var stopped := method.contains("KO")
+	# Stoppage: it is over on the spot. Decision: nobody knows yet, so nobody celebrates.
 	for n in 2:
 		_stools[n].visible = false
-		if n == winner:
-			rigs[n].mode = FighterRig.Mode.CELEBRATE
-		elif method == "KO":
-			rigs[n].mode = FighterRig.Mode.DOWN
+		if stopped:
+			rigs[n].mode = FighterRig.Mode.CELEBRATE if n == winner else (FighterRig.Mode.DOWN if method == "KO" else FighterRig.Mode.DEJECTED)
 		else:
-			rigs[n].mode = FighterRig.Mode.DEJECTED
-	if winner >= 0:
-		# The referee goes to the winner's side.
-		var beside := rigs[winner].target_pos + Vector3(0.9 if rigs[winner].target_pos.x < 0.0 else -0.9, 0, -0.2)
-		referee.park_at = Vector3(clampf(beside.x, -2.4, 2.4), 0, clampf(beside.z, -2.4, 2.4))
-		camera.close_up(winner, 30.0)
-		hud.banner(_surname(winner).to_upper() + " WINS", 5.0, UIKit.GOLD_HI)
-	else:
-		camera.cut_to(BroadcastCamera.Shot.MAIN)
-		hud.banner("DRAW", 5.0)
-	# The caller first, then the ring announcer with the official result.
-	if winner < 0:
-		hud.comment("result_draw", "", "", 0, true)
-		hud.announce("ring_result_draw", {}, 3.0)
-	else:
-		hud.comment("result_ko" if method.contains("KO") else "result_decision", _surname(winner), _surname(1 - winner), 0, true)
-		var official: String = {"UD": "ring_result_ud", "SD": "ring_result_sd", "MD": "ring_result_md"}.get(method, "ring_result_ko")
-		hud.announce(official, _name_values(winner), 3.0)
-	if method.contains("KO"):
+			rigs[n].perform("stand")
+	if stopped:
 		referee.wave_off()
+		camera.close_up(winner, 30.0)
+		hud.comment("result_ko", _surname(winner), _surname(1 - winner), 0, true)
+		_reveal_at = 10.5
+		_announce_at = 6.0
+	else:
+		camera.cut_to(BroadcastCamera.Shot.MAIN, 99999.0)
+		hud.comment("result_draw" if winner < 0 else "result_decision", "", "", 0, true)
+		_announce_at = 14.0
+		_reveal_at = _announce_at + (3.5 if winner < 0 else 5.2)
+		# A close one: the camps have words on the floor while the cards are added up.
+		_scuffle_due = people != null and (method in ["SD", "MD"] or winner < 0) and (Game.fight_seed % 5) < 3
+	if Game.has_arg("scuffle"):
+		_scuffle_due = people != null
 	AudioEvents.sfx("final_bell", 1.0)

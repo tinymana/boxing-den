@@ -33,5 +33,6 @@
   "ring_result_sd": ["R|Ladies and gentlemen, we have a split decision. Your winner: {full}!"],
   "ring_result_md": ["R|Ladies and gentlemen, by majority decision, your winner: {full}!"],
   "ring_result_draw": ["R|Ladies and gentlemen, the judges score this contest a draw!"],
+  "scuffle": ["And there's some pushing and shoving between the two camps down on the floor!", "Tempers boiling over at ringside. The teams are nose to nose down there."],
   "result_reply": ["A|What a performance.", "A|Nobody can argue with that.", "A|We'll be talking about this one for a while."]
 }

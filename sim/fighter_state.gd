@@ -135,6 +135,9 @@ func preferred_distance() -> float:
 	return lerpf(cfg.f("movement", "inside_distance", 0.6), arm_range() * 0.98, t)
 
 
+var foot_set := false            # feet planted (see BoxingAI._movement)
+var foot_ticks := 0
+
 func move_speed() -> float:
 	var speed := cfg.f("movement", "base_speed", 1.25)
 	speed *= 0.6 + 0.6 * profile.attr("footwork")

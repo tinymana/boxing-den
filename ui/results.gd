@@ -3,6 +3,7 @@ extends Control
 ## the punch statistics.
 
 func _ready() -> void:
+	Music.play("result")
 	var result := Game.last_result
 	var names := Game.last_names
 	var backdrop := ColorRect.new()
