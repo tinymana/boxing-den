@@ -13,6 +13,7 @@ var rigs: Array[FighterRig] = []
 var hud: FightHud
 var camera: BroadcastCamera
 var corner: CornerMode
+var referee: RefereeRig
 var state: State = State.INTRO
 var speed := 1.0
 
@@ -52,6 +53,11 @@ func _ready() -> void:
 	var offset := sim.cfg.f("fight", "start_offset", 1.3)
 	rigs[0].snap_to(Vector3(-offset, 0, 0), Vector3(offset, 0, 0))
 	rigs[1].snap_to(Vector3(offset, 0, 0), Vector3(-offset, 0, 0))
+
+	referee = RefereeRig.new()
+	referee.ring_half = half
+	add_child(referee)
+	referee.boxers = rigs
 
 	camera = BroadcastCamera.new()
 	add_child(camera)
@@ -132,13 +138,17 @@ func _process(delta: float) -> void:
 	# Developer check: force the knockdown and get-up animation without the simulation.
 	if Game.has_arg("knock"):
 		_dev_time += delta
+		if _dev_stage == 1 and int(_dev_time * 1.0) != int((_dev_time - delta) * 1.0):
+			referee.count_beat()
 		var at := float(Game.arg("knock"))
 		if _dev_stage == 0 and _dev_time >= at:
 			_dev_stage = 1
 			rigs[0].knock_down()
+			referee.counting_over = 0
 		elif _dev_stage == 1 and _dev_time >= at + 4.0:
 			_dev_stage = 2
 			rigs[0].get_up()
+			referee.counting_over = -1
 	_condition_timer -= delta
 	if _condition_timer <= 0.0:
 		_condition_timer = 0.4
@@ -204,15 +214,18 @@ func _handle_events() -> void:
 			"punch_result":
 				_on_punch(ev)
 			"clinch":
+				referee.breaking = true
 				for rig in rigs:
 					rig.mode = FighterRig.Mode.CLINCH
 				hud.comment("clinch", _surname(int(ev["initiator"])), _surname(1 - int(ev["initiator"])))
 			"break":
+				referee.breaking = false
 				for rig in rigs:
 					rig.mode = FighterRig.Mode.STANCE
 			"knockdown":
 				var who := int(ev["fighter"])
 				rigs[who].knock_down()
+				referee.counting_over = who
 				_slow_motion = 1.3
 				if not _dev_camera:
 					camera.close_up(who, 9.0)
@@ -221,11 +234,13 @@ func _handle_events() -> void:
 				AudioEvents.sfx("knockdown", 1.0)
 			"count":
 				hud.banner(str(int(ev["count"])), 0.9)
+				referee.count_beat()
 				AudioEvents.sfx("referee_count", float(ev["count"]))
 			"getup":
 				rigs[int(ev["fighter"])].get_up()
 				hud.comment("getup", "", _surname(int(ev["fighter"])), 0, true)
 			"resume":
+				referee.counting_over = -1
 				if not _dev_camera:
 					camera.cut_to(BroadcastCamera.Shot.WIDE)
 			"round_end":
@@ -268,6 +283,9 @@ func _push_conditions() -> void:
 func _enter_corner() -> void:
 	state = State.CORNER
 	_push_conditions()
+	referee.visible = false
+	referee.counting_over = -1
+	referee.breaking = false
 	for n in 2:
 		_stools[n].visible = true
 		rigs[n].hurt = false
@@ -290,6 +308,7 @@ func _on_corner_finished(towel: bool) -> void:
 	for f in sim.fighters:
 		if f.index != _player or Game.auto_corner:
 			CornerEffects.cpu_corner(f, sim.fighters[1 - f.index], sim.cfg)
+	referee.visible = true
 	for n in 2:
 		_stools[n].visible = false
 		rigs[n].stand()
