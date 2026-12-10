@@ -227,7 +227,11 @@ func _step_fighter(f: FighterState, o: FighterState) -> void:
 			if f.in_punch_range(next_punch, f.pos.distance_to(o.pos)):
 				_start_punch(f, next_punch, false)
 				return
-		_go_idle(f, 1)
+		# After letting his hands go a boxer resets before the next attack;
+		# busy fighters reset faster.
+		var reset := float(rng.randi_range(cfg.i("ai", "reset_min", 4), cfg.i("ai", "reset_max", 9)))
+		reset *= 1.0 - 0.35 * f.tendency("punch_volume")
+		_go_idle(f, maxi(1, int(round(reset))))
 		return
 
 	f.think_ticks -= 1
@@ -298,6 +302,9 @@ func _move_fighters() -> void:
 		var push := (min_sep - gap.length()) * 0.5
 		a.pos -= dir * push
 		b.pos += dir * push
+		var limit := _ring_half - 0.3
+		a.pos = Vector2(clampf(a.pos.x, -limit, limit), clampf(a.pos.y, -limit, limit))
+		b.pos = Vector2(clampf(b.pos.x, -limit, limit), clampf(b.pos.y, -limit, limit))
 
 	# Ring generalship and pressure, for the judges.
 	for f in fighters:
@@ -334,6 +341,8 @@ func _resolve_punch(a: FighterState, d: FighterState) -> void:
 
 	var p_land := cfg.f("accuracy", "base_land") + float(punch["acc"])
 	p_land += (a.offense_rating() - d.defense_rating()) * cfg.f("accuracy", "rating_spread")
+	# Crowded: a boxer forced to fight closer than he wants to defends worse.
+	p_land += clampf((d.preferred_distance() - distance) * cfg.f("accuracy", "crowded_penalty"), 0.0, cfg.f("accuracy", "crowded_max"))
 	if a.punch_is_counter:
 		p_land += cfg.f("accuracy", "counter_bonus")
 	if d.action == "punch":

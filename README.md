@@ -18,9 +18,9 @@ First playable milestone, in progress. See `docs/ROADMAP.md` for exactly what ex
 | Corner effects, CPU corner, fighter dialogue logic | Running, tested |
 | Batch runner and automated tests | Running (`tests/dev_report.tscn` in the editor) |
 | Launch website | First version in `website/` |
-| 3D ring, placeholder fighters, animation, broadcast camera | Written, **not yet run** |
-| Corner mode UI and minigames | Written, **not yet run** |
-| Menus and results screen | Written, **not yet run** |
+| 3D fight: Meshy boxer on Mixamo skeleton with motion-capture clips, cameras, HUD | Running |
+| Corner mode | Running; minigames need play-testing |
+| Menus and results screen | Running |
 
 ## Running the simulation without graphics
 

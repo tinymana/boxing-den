@@ -7,7 +7,7 @@ extends RefCounted
 const PLATFORM_HEIGHT := 0.0   # the canvas sits at y = 0 so sim metres map 1:1
 
 
-static func build(parent: Node3D, ring_half: float) -> Dictionary:
+static func build(parent: Node3D, ring_half: float, low_fx: bool = false) -> Dictionary:
 	var half := ring_half + 0.45            # canvas edge (ropes sit at ring_half + 0.15)
 	var rope_at := ring_half + 0.15
 	var info := {"rope_at": rope_at, "corners": []}
@@ -131,7 +131,7 @@ static func build(parent: Node3D, ring_half: float) -> Dictionary:
 		spot.spot_range = 16.0
 		spot.spot_angle = 34.0
 		spot.spot_attenuation = 0.9
-		spot.shadow_enabled = true
+		spot.shadow_enabled = not low_fx
 		spot.light_volumetric_fog_energy = 0.6
 		parent.add_child(spot)
 		spot.look_at(Vector3(pos.x * 0.15, 0.9, pos.z * 0.15), Vector3.UP)
@@ -153,13 +153,13 @@ static func build(parent: Node3D, ring_half: float) -> Dictionary:
 	env.ambient_light_energy = 0.4
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.95
-	env.glow_enabled = true
+	env.glow_enabled = not low_fx
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.12
-	env.volumetric_fog_enabled = true
+	env.volumetric_fog_enabled = not low_fx
 	env.volumetric_fog_density = 0.004
 	env.volumetric_fog_albedo = Color(0.9, 0.85, 0.78)
-	env.ssao_enabled = true
+	env.ssao_enabled = not low_fx
 	var world := WorldEnvironment.new()
 	world.environment = env
 	parent.add_child(world)

@@ -8,6 +8,7 @@ enum Shot { WIDE, RINGSIDE, CLOSE, CORNER, FIXED }
 var subjects: Array[FighterRig] = []
 var shot: Shot = Shot.WIDE
 var auto_cut := true
+var ringside_radius := 5.4
 
 var _cut_timer := 8.0
 var _orbit := 0.6
@@ -80,8 +81,8 @@ func _goal() -> Array:
 		Shot.WIDE:
 			return [Vector3(mid.x * 0.55, 2.9, 8.2 + _spread() * 0.35), mid, 34.0]
 		Shot.RINGSIDE:
-			var radius := 5.4 + _spread() * 0.4
-			return [Vector3(mid.x + cos(_orbit) * radius, 1.55, mid.z + sin(_orbit) * radius), mid + Vector3(0, 0.1, 0), 40.0]
+			var radius := ringside_radius + _spread() * 0.4
+			return [Vector3(mid.x + cos(_orbit) * radius, 2.05, mid.z + sin(_orbit) * radius), mid + Vector3(0, -0.05, 0), 40.0]
 		Shot.CLOSE:
 			var who := subjects[_close_on].head_point() if subjects.size() > _close_on else mid
 			var from := Vector3(who.x * 0.4 + cos(_orbit) * 3.4, 1.7, who.z * 0.4 + sin(_orbit) * 3.4)

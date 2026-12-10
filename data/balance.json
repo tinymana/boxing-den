@@ -8,39 +8,43 @@
     "break_seconds": 60,
     "supported_rounds": [3, 4, 6, 8, 10, 12],
     "ring_half_size": 2.9,
-    "min_separation": 0.45,
-    "start_offset": 1.3
+    "min_separation": 0.95,
+    "start_offset": 1.6
   },
 
   "movement": {
     "base_speed": 1.25,
-    "inside_distance": 0.6,
-    "punching_speed_factor": 0.3,
+    "inside_distance": 1.1,
+    "arm_range_base": 0.5,
+    "arm_range_per_reach": 0.42,
+    "punching_speed_factor": 0.6,
     "ropes_zone": 0.6,
-    "ropes_defense_penalty": 0.08
+    "ropes_defense_penalty": 0.14
   },
 
   "punches": {
     "jab":           {"hand": "lead", "target": "head", "arc": "straight", "power": false, "damage": 3.0, "stamina": 0.9, "windup": 2, "recover": 2, "range": 1.0,  "acc": 0.08},
     "cross":         {"hand": "rear", "target": "head", "arc": "straight", "power": true,  "damage": 8.0, "stamina": 1.6, "windup": 3, "recover": 3, "range": 1.0,  "acc": 0.0},
-    "lead_hook":     {"hand": "lead", "target": "head", "arc": "hook",     "power": true,  "damage": 8.5, "stamina": 1.8, "windup": 3, "recover": 3, "range": 0.74, "acc": -0.02},
-    "rear_hook":     {"hand": "rear", "target": "head", "arc": "hook",     "power": true,  "damage": 9.5, "stamina": 2.0, "windup": 4, "recover": 4, "range": 0.72, "acc": -0.05},
-    "lead_uppercut": {"hand": "lead", "target": "head", "arc": "uppercut", "power": true,  "damage": 8.5, "stamina": 1.9, "windup": 3, "recover": 4, "range": 0.6,  "acc": -0.04},
-    "rear_uppercut": {"hand": "rear", "target": "head", "arc": "uppercut", "power": true,  "damage": 10.0,"stamina": 2.1, "windup": 4, "recover": 4, "range": 0.6,  "acc": -0.06},
+    "lead_hook":     {"hand": "lead", "target": "head", "arc": "hook",     "power": true,  "damage": 8.5, "stamina": 1.8, "windup": 3, "recover": 3, "range": 0.86, "acc": -0.02},
+    "rear_hook":     {"hand": "rear", "target": "head", "arc": "hook",     "power": true,  "damage": 9.5, "stamina": 2.0, "windup": 4, "recover": 4, "range": 0.84, "acc": -0.05},
+    "lead_uppercut": {"hand": "lead", "target": "head", "arc": "uppercut", "power": true,  "damage": 8.5, "stamina": 1.9, "windup": 3, "recover": 4, "range": 0.8,  "acc": -0.04},
+    "rear_uppercut": {"hand": "rear", "target": "head", "arc": "uppercut", "power": true,  "damage": 10.0,"stamina": 2.1, "windup": 4, "recover": 4, "range": 0.8,  "acc": -0.06},
     "body_jab":      {"hand": "lead", "target": "body", "arc": "straight", "power": false, "damage": 3.0, "stamina": 1.0, "windup": 2, "recover": 3, "range": 0.94, "acc": 0.06},
     "body_cross":    {"hand": "rear", "target": "body", "arc": "straight", "power": true,  "damage": 7.5, "stamina": 1.7, "windup": 3, "recover": 4, "range": 0.94, "acc": 0.02},
-    "body_hook":     {"hand": "lead", "target": "body", "arc": "hook",     "power": true,  "damage": 9.0, "stamina": 1.9, "windup": 3, "recover": 4, "range": 0.7,  "acc": 0.0}
+    "body_hook":     {"hand": "lead", "target": "body", "arc": "hook",     "power": true,  "damage": 9.0, "stamina": 1.9, "windup": 3, "recover": 4, "range": 0.84, "acc": 0.0}
   },
 
   "accuracy": {
-    "base_land": 0.25,
-    "rating_spread": 0.4,
+    "base_land": 0.31,
+    "rating_spread": 0.3,
     "min_land": 0.07,
     "max_land": 0.9,
     "counter_bonus": 0.12,
     "open_during_windup": 0.06,
     "open_during_recovery": 0.1,
-    "guard_bonus": 0.14,
+    "guard_bonus": 0.1,
+    "crowded_penalty": 0.6,
+    "crowded_max": 0.08,
     "hurt_defense_penalty": 0.3,
     "vision_defense_penalty": 0.25,
     "vision_offense_penalty": 0.1,
@@ -99,14 +103,14 @@
   },
 
   "ai": {
-    "base_attack": 0.28,
-    "aggression_weight": 0.15,
-    "volume_weight": 0.17,
+    "base_attack": 0.2,
+    "aggression_weight": 0.11,
+    "volume_weight": 0.13,
     "conservation_weight": 0.15,
     "defense_weight": 0.1,
     "finish_bonus": 0.25,
     "combo_base": 0.15,
-    "combo_skill": 0.5,
+    "combo_skill": 0.36,
     "combo_max": 4,
     "counter_base": 0.1,
     "counter_tendency": 0.3,
@@ -115,7 +119,9 @@
     "clinch_ticks_min": 15,
     "clinch_ticks_max": 30,
     "think_min": 3,
-    "think_max": 5
+    "think_max": 5,
+    "reset_min": 4,
+    "reset_max": 9
   },
 
   "compliance": {
@@ -138,10 +144,10 @@
   },
 
   "judges": [
-    {"name": "Judge A", "official": true,  "perception": 0.92, "weights": {"clean": 0.4,  "damage": 0.3,  "aggression": 0.12, "ring": 0.1,  "defense": 0.08}},
-    {"name": "Judge B", "official": true,  "perception": 0.88, "weights": {"clean": 0.3,  "damage": 0.4,  "aggression": 0.18, "ring": 0.07, "defense": 0.05}},
-    {"name": "Judge C", "official": true,  "perception": 0.9,  "weights": {"clean": 0.42, "damage": 0.22, "aggression": 0.08, "ring": 0.14, "defense": 0.14}},
-    {"name": "Broadcast card", "official": false, "perception": 0.85, "weights": {"clean": 0.4, "damage": 0.3, "aggression": 0.14, "ring": 0.08, "defense": 0.08}}
+    {"name": "Judge A", "official": true,  "perception": 0.92, "weights": {"clean": 0.46, "damage": 0.3,  "aggression": 0.08, "ring": 0.07, "defense": 0.09}},
+    {"name": "Judge B", "official": true,  "perception": 0.88, "weights": {"clean": 0.36, "damage": 0.4,  "aggression": 0.12, "ring": 0.05, "defense": 0.07}},
+    {"name": "Judge C", "official": true,  "perception": 0.9,  "weights": {"clean": 0.48, "damage": 0.22, "aggression": 0.05, "ring": 0.1,  "defense": 0.15}},
+    {"name": "Broadcast card", "official": false, "perception": 0.85, "weights": {"clean": 0.45, "damage": 0.3, "aggression": 0.09, "ring": 0.07, "defense": 0.09}}
   ],
 
   "corner": {

@@ -16,27 +16,33 @@ Goal: watching two AI boxers fight is entertaining, and corner decisions measura
 - [x] Headless runner and automated tests — tests pass in Godot 4.7.2
 - [ ] Balance pass — first batch measured, first change made, not yet re-measured (see TEST_PLAN.md)
 
-### 1b. 3D fight — written, not yet run
-- [ ] Ring and arena lighting from primitives (`presentation/ring_builder.gd`)
-- [ ] Two placeholder fighters, animated in code with IK (`presentation/fighter_rig.gd`). Placeholders, not production assets.
-- [ ] Punches, defence, hit reactions, clinch, knockdown and get-up driven by sim events
-- [ ] Broadcast cameras: wide, ringside, close-up on knockdowns
-- [ ] HUD: clock, round, stamina, punch counts, unofficial card, commentary text
+### 1b. 3D fight — running, seen on screen
+- [x] Ring and arena from primitives (placeholder; Meshy ring model supplied, not yet used)
+- [x] Boxer: the supplied Meshy model, re-skinned onto the Mixamo skeleton in Blender (`blender/build_rig.py`)
+- [x] Motion-capture clips for stance, footwork, nine punch types, hit reactions, blocks, knockdown, get-up, victory, defeat (`blender/build_anims.py`, `data/animation_map.json`)
+- [x] Punches timed to the simulation's impact tick, with arm IK so the glove meets the head or body
+- [x] Two fighters told apart by skin tone, trunks and glove colour (one shared model for now)
+- [x] Broadcast cameras and HUD
+- [ ] Feet slide a little: clips are in place while the simulation moves the boxer
+- [ ] Slips, ducks and weaves use a code-driven lean, not clips
+- [ ] Ragdoll: written earlier, currently switched off in favour of the knockdown clips
 
-### 1c. Corner mode — written, not yet run
-- [ ] First-person corner view, 60-second real-time clock
-- [ ] Cut, swelling, hydration and breathing minigames, each with auto-assist
-- [ ] Motivation choices, tactics panel (nine sliders), towel
-- [ ] Fighter dialogue and voice-event requests through `AudioEvents`
+### 1c. Corner mode — running, seen on screen; minigames not yet played by a person
+- [x] First-person corner view with the boxer on the stool, 60-second clock
+- [ ] Cut, swelling, hydration and breathing minigames (written; need hands-on play-testing)
+- [ ] Motivation choices, tactics panel, towel (written; need play-testing)
 
-### 1d. Flow — written, not yet run
-- [ ] Main menu (only Exhibition and Exit active; the rest greyed out)
-- [ ] Three-round exhibition, choose your corner
-- [ ] Results screen with scorecards and punch stats
+### 1d. Flow — runs end to end on the creative director's Mac
+- [x] Main menu, exhibition, results screen
 
-"Written, not yet run" means exactly that: the scripts parse, but nobody has seen them on screen yet.
-`tools/dev_agent.tscn` is a developer helper: while it is running in Godot it lets test runs and screenshots
-be started from files in `test_output/agent/`, so the editor does not have to be clicked for every run.
+### Balance (150 fights, three rounds, after tuning)
+Vale 47 %, Brask 43 %, draws 9 %. Vale throws 44 a round and lands 46 %; Brask throws 76 and lands 23 %.
+Knockdowns 0.34 a fight, KOs 6 %. Cuts are now rare; the cut minigame needs them a little more often.
+
+### Boxer generator (requested)
+The skeleton, clips and fight code do not depend on this one model. A generator needs a base body built for
+variation: proportions by blend shape or bone scale, skin tone, hair, face and kit as swappable parts.
+Today only skin tone, trunks and glove colour vary.
 
 ## Later milestones (order may change)
 

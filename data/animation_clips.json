@@ -1,0 +1,2373 @@
+{
+ "big_hit_to_head_1": {
+  "frames": 48,
+  "length": 1.567,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "big_hit_to_head_2": {
+  "frames": 40,
+  "length": 1.3,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "big_hit_to_head": {
+  "frames": 50,
+  "length": 1.633,
+  "travel": [
+   -0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "R",
+    "frame": 19,
+    "time": 0.633,
+    "reach": 0.43,
+    "height": 0.79,
+    "side": -0.03,
+    "head": 1.19
+   },
+   {
+    "hand": "L",
+    "frame": 28,
+    "time": 0.933,
+    "reach": 0.44,
+    "height": 0.77,
+    "side": 0.07,
+    "head": 1.15
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "big_kidney_hit": {
+  "frames": 49,
+  "length": 1.6,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "big_rib_hit": {
+  "frames": 49,
+  "length": 1.6,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "big_side_hit": {
+  "frames": 45,
+  "length": 1.467,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "big_stomach_hit": {
+  "frames": 43,
+  "length": 1.4,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 7,
+    "time": 0.233,
+    "reach": 0.66,
+    "height": 1.11,
+    "side": 0.04,
+    "head": 1.24
+   },
+   {
+    "hand": "R",
+    "frame": 8,
+    "time": 0.267,
+    "reach": 0.46,
+    "height": 0.92,
+    "side": -0.35,
+    "head": 1.17
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "body_jab_cross_1": {
+  "frames": 42,
+  "length": 1.367,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 11,
+    "time": 0.367,
+    "reach": 0.69,
+    "height": 1.11,
+    "side": -0.01,
+    "head": 1.47
+   },
+   {
+    "hand": "R",
+    "frame": 18,
+    "time": 0.6,
+    "reach": 0.56,
+    "height": 0.92,
+    "side": -0.13,
+    "head": 1.42
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "body_jab_cross_2": {
+  "frames": 64,
+  "length": 2.1,
+  "travel": [
+   -0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 13,
+    "time": 0.433,
+    "reach": 0.71,
+    "height": 1.18,
+    "side": 0.11,
+    "head": 1.45
+   },
+   {
+    "hand": "R",
+    "frame": 20,
+    "time": 0.667,
+    "reach": 0.62,
+    "height": 1.02,
+    "side": -0.1,
+    "head": 1.43
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "body_jab_cross": {
+  "frames": 67,
+  "length": 2.2,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 12,
+    "time": 0.4,
+    "reach": 0.69,
+    "height": 1.11,
+    "side": 0.1,
+    "head": 1.42
+   },
+   {
+    "hand": "R",
+    "frame": 20,
+    "time": 0.667,
+    "reach": 0.68,
+    "height": 0.9,
+    "side": -0.07,
+    "head": 1.35
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "boxing_1": {
+  "frames": 64,
+  "length": 2.1,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 13,
+    "time": 0.433,
+    "reach": 0.63,
+    "height": 1.16,
+    "side": 0.09,
+    "head": 1.49
+   },
+   {
+    "hand": "R",
+    "frame": 20,
+    "time": 0.667,
+    "reach": 0.67,
+    "height": 1.06,
+    "side": -0.08,
+    "head": 1.47
+   },
+   {
+    "hand": "L",
+    "frame": 28,
+    "time": 0.933,
+    "reach": 0.43,
+    "height": 1.21,
+    "side": 0.25,
+    "head": 1.48
+   }
+  ],
+  "hips_height": 0.959,
+  "feet": [
+   0.182,
+   0.167
+  ]
+ },
+ "boxing_2": {
+  "frames": 67,
+  "length": 2.2,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.898,
+  "feet": [
+   0.168,
+   0.178
+  ]
+ },
+ "boxing_3": {
+  "frames": 61,
+  "length": 2.0,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 15,
+    "time": 0.5,
+    "reach": 0.56,
+    "height": 1.58,
+    "side": -0.01,
+    "head": 1.62
+   }
+  ],
+  "hips_height": 0.944,
+  "feet": [
+   0.169,
+   0.165
+  ]
+ },
+ "boxing_4": {
+  "frames": 67,
+  "length": 2.2,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 22,
+    "time": 0.733,
+    "reach": 0.55,
+    "height": 1.28,
+    "side": -0.01,
+    "head": 1.51
+   },
+   {
+    "hand": "L",
+    "frame": 33,
+    "time": 1.1,
+    "reach": 0.49,
+    "height": 1.16,
+    "side": 0.09,
+    "head": 1.47
+   }
+  ],
+  "hips_height": 0.95,
+  "feet": [
+   0.169,
+   0.167
+  ]
+ },
+ "boxing_5": {
+  "frames": 66,
+  "length": 2.167,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "R",
+    "frame": 22,
+    "time": 0.733,
+    "reach": 0.56,
+    "height": 1.11,
+    "side": -0.05,
+    "head": 1.52
+   }
+  ],
+  "hips_height": 0.972,
+  "feet": [
+   0.168,
+   0.167
+  ]
+ },
+ "boxing_6": {
+  "frames": 67,
+  "length": 2.2,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "R",
+    "frame": 21,
+    "time": 0.7,
+    "reach": 0.52,
+    "height": 0.93,
+    "side": -0.28,
+    "head": 1.43
+   }
+  ],
+  "hips_height": 0.963,
+  "feet": [
+   0.187,
+   0.167
+  ]
+ },
+ "boxing_7": {
+  "frames": 65,
+  "length": 2.133,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "R",
+    "frame": 20,
+    "time": 0.667,
+    "reach": 0.75,
+    "height": 1.19,
+    "side": -0.07,
+    "head": 1.45
+   }
+  ],
+  "hips_height": 0.938,
+  "feet": [
+   0.184,
+   0.166
+  ]
+ },
+ "boxing_8": {
+  "frames": 128,
+  "length": 4.233,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "R",
+    "frame": 24,
+    "time": 0.8,
+    "reach": 0.45,
+    "height": 1.0,
+    "side": -0.31,
+    "head": 1.31
+   },
+   {
+    "hand": "L",
+    "frame": 26,
+    "time": 0.867,
+    "reach": 0.55,
+    "height": 1.0,
+    "side": 0.23,
+    "head": 1.2
+   },
+   {
+    "hand": "R",
+    "frame": 35,
+    "time": 1.167,
+    "reach": 0.43,
+    "height": 0.23,
+    "side": -0.25,
+    "head": 0.65
+   },
+   {
+    "hand": "R",
+    "frame": 49,
+    "time": 1.633,
+    "reach": 0.47,
+    "height": 0.33,
+    "side": -0.22,
+    "head": 0.7
+   },
+   {
+    "hand": "R",
+    "frame": 63,
+    "time": 2.1,
+    "reach": 0.43,
+    "height": 0.25,
+    "side": -0.21,
+    "head": 0.64
+   }
+  ],
+  "hips_height": 0.962,
+  "feet": [
+   0.168,
+   0.167
+  ]
+ },
+ "boxing": {
+  "frames": 53,
+  "length": 1.733,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 13,
+    "time": 0.433,
+    "reach": 0.8,
+    "height": 1.11,
+    "side": -0.13,
+    "head": 1.4
+   }
+  ],
+  "hips_height": 0.903,
+  "feet": [
+   0.169,
+   0.166
+  ]
+ },
+ "center_block_1": {
+  "frames": 54,
+  "length": 1.767,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "center_block": {
+  "frames": 49,
+  "length": 1.6,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 2,
+    "time": 0.067,
+    "reach": 0.42,
+    "height": 1.33,
+    "side": 0.19,
+    "head": 1.54
+   },
+   {
+    "hand": "L",
+    "frame": 35,
+    "time": 1.167,
+    "reach": 0.51,
+    "height": 1.24,
+    "side": 0.08,
+    "head": 1.5
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "combo_punch": {
+  "frames": 90,
+  "length": 2.967,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 11,
+    "time": 0.367,
+    "reach": 0.61,
+    "height": 1.58,
+    "side": 0.11,
+    "head": 1.57
+   },
+   {
+    "hand": "L",
+    "frame": 19,
+    "time": 0.633,
+    "reach": 0.61,
+    "height": 1.62,
+    "side": 0.08,
+    "head": 1.55
+   },
+   {
+    "hand": "R",
+    "frame": 29,
+    "time": 0.967,
+    "reach": 0.55,
+    "height": 1.58,
+    "side": -0.13,
+    "head": 1.57
+   },
+   {
+    "hand": "R",
+    "frame": 37,
+    "time": 1.233,
+    "reach": 0.57,
+    "height": 1.61,
+    "side": -0.16,
+    "head": 1.55
+   },
+   {
+    "hand": "L",
+    "frame": 50,
+    "time": 1.667,
+    "reach": 0.66,
+    "height": 1.32,
+    "side": 0.15,
+    "head": 1.53
+   },
+   {
+    "hand": "R",
+    "frame": 57,
+    "time": 1.9,
+    "reach": 0.59,
+    "height": 1.34,
+    "side": -0.23,
+    "head": 1.53
+   },
+   {
+    "hand": "L",
+    "frame": 65,
+    "time": 2.167,
+    "reach": 0.61,
+    "height": 1.33,
+    "side": 0.16,
+    "head": 1.53
+   },
+   {
+    "hand": "R",
+    "frame": 71,
+    "time": 2.367,
+    "reach": 0.61,
+    "height": 1.37,
+    "side": -0.22,
+    "head": 1.53
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.172
+  ]
+ },
+ "crouch_to_stand_1": {
+  "frames": 101,
+  "length": 3.333,
+  "travel": [
+   0.19,
+   -0.282
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 34,
+    "time": 1.133,
+    "reach": 0.42,
+    "height": 0.68,
+    "side": 0.18,
+    "head": 1.19
+   }
+  ],
+  "hips_height": 0.511,
+  "feet": [
+   0.157,
+   0.238
+  ]
+ },
+ "defeat": {
+  "frames": 144,
+  "length": 4.767,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 1.0,
+  "feet": [
+   0.17,
+   0.171
+  ]
+ },
+ "dodging_1": {
+  "frames": 71,
+  "length": 2.333,
+  "travel": [
+   -0.0,
+   -0.907
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 17,
+    "time": 0.567,
+    "reach": 0.5,
+    "height": 1.04,
+    "side": 0.19,
+    "head": 1.33
+   },
+   {
+    "hand": "R",
+    "frame": 34,
+    "time": 1.133,
+    "reach": 0.43,
+    "height": 1.1,
+    "side": -0.13,
+    "head": 1.56
+   },
+   {
+    "hand": "R",
+    "frame": 51,
+    "time": 1.7,
+    "reach": 0.48,
+    "height": 1.01,
+    "side": -0.23,
+    "head": 1.32
+   }
+  ],
+  "hips_height": 0.927,
+  "feet": [
+   0.188,
+   0.256
+  ]
+ },
+ "dodging": {
+  "frames": 68,
+  "length": 2.233,
+  "travel": [
+   0.0,
+   0.514
+  ],
+  "punches": [
+   {
+    "hand": "R",
+    "frame": 4,
+    "time": 0.133,
+    "reach": 0.48,
+    "height": 1.06,
+    "side": -0.21,
+    "head": 1.32
+   },
+   {
+    "hand": "L",
+    "frame": 15,
+    "time": 0.5,
+    "reach": 0.45,
+    "height": 1.0,
+    "side": 0.05,
+    "head": 1.33
+   },
+   {
+    "hand": "R",
+    "frame": 46,
+    "time": 1.533,
+    "reach": 0.55,
+    "height": 0.91,
+    "side": -0.21,
+    "head": 1.26
+   }
+  ],
+  "hips_height": 0.877,
+  "feet": [
+   0.177,
+   0.254
+  ]
+ },
+ "entry_1": {
+  "frames": 101,
+  "length": 3.333,
+  "travel": [
+   0.028,
+   -2.567
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 57,
+    "time": 1.9,
+    "reach": 0.47,
+    "height": 1.29,
+    "side": 0.26,
+    "head": 1.61
+   },
+   {
+    "hand": "L",
+    "frame": 75,
+    "time": 2.5,
+    "reach": 0.48,
+    "height": 1.33,
+    "side": 0.15,
+    "head": 1.55
+   }
+  ],
+  "hips_height": 1.016,
+  "feet": [
+   0.168,
+   0.169
+  ]
+ },
+ "entry": {
+  "frames": 220,
+  "length": 7.3,
+  "travel": [
+   0.0,
+   -0.925
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 50,
+    "time": 1.667,
+    "reach": 0.61,
+    "height": 0.82,
+    "side": -0.16,
+    "head": 1.21
+   },
+   {
+    "hand": "L",
+    "frame": 120,
+    "time": 4.0,
+    "reach": 0.44,
+    "height": 0.95,
+    "side": 0.11,
+    "head": 1.44
+   }
+  ],
+  "hips_height": 1.003,
+  "feet": [
+   0.169,
+   0.169
+  ]
+ },
+ "fallen_idle_1": {
+  "frames": 46,
+  "length": 1.5,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.219,
+  "feet": [
+   0.144,
+   0.073
+  ]
+ },
+ "fighting_idle": {
+  "frames": 100,
+  "length": 3.3,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 1.068,
+  "feet": [
+   0.243,
+   0.225
+  ]
+ },
+ "head_hit_1": {
+  "frames": 38,
+  "length": 1.233,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 32,
+    "time": 1.067,
+    "reach": 0.42,
+    "height": 1.29,
+    "side": 0.17,
+    "head": 1.54
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "head_hit_2": {
+  "frames": 47,
+  "length": 1.533,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 33,
+    "time": 1.1,
+    "reach": 0.44,
+    "height": 1.18,
+    "side": 0.03,
+    "head": 1.47
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "head_hit_3": {
+  "frames": 29,
+  "length": 0.933,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "head_hit_4": {
+  "frames": 36,
+  "length": 1.167,
+  "travel": [
+   -0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "head_hit_5": {
+  "frames": 33,
+  "length": 1.067,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "head_hit_6": {
+  "frames": 33,
+  "length": 1.067,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "head_hit_7": {
+  "frames": 38,
+  "length": 1.233,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "head_hit_8": {
+  "frames": 51,
+  "length": 1.667,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 32,
+    "time": 1.067,
+    "reach": 0.48,
+    "height": 0.84,
+    "side": 0.1,
+    "head": 1.2
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "head_hit": {
+  "frames": 44,
+  "length": 1.433,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 23,
+    "time": 0.767,
+    "reach": 0.52,
+    "height": 1.18,
+    "side": -0.12,
+    "head": 1.28
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hit_reaction": {
+  "frames": 49,
+  "length": 1.6,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.943,
+  "feet": [
+   0.174,
+   0.171
+  ]
+ },
+ "hit_to_body_1": {
+  "frames": 37,
+  "length": 1.2,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 14,
+    "time": 0.467,
+    "reach": 0.55,
+    "height": 0.93,
+    "side": 0.0,
+    "head": 1.15
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hit_to_body_2": {
+  "frames": 36,
+  "length": 1.167,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "R",
+    "frame": 7,
+    "time": 0.233,
+    "reach": 0.52,
+    "height": 1.2,
+    "side": -0.33,
+    "head": 1.43
+   },
+   {
+    "hand": "L",
+    "frame": 9,
+    "time": 0.3,
+    "reach": 0.72,
+    "height": 1.13,
+    "side": 0.19,
+    "head": 1.3
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hit_to_body_3": {
+  "frames": 41,
+  "length": 1.333,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 15,
+    "time": 0.5,
+    "reach": 0.58,
+    "height": 0.95,
+    "side": 0.02,
+    "head": 1.1
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hit_to_body": {
+  "frames": 41,
+  "length": 1.333,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 7,
+    "time": 0.233,
+    "reach": 0.61,
+    "height": 1.31,
+    "side": 0.13,
+    "head": 1.49
+   },
+   {
+    "hand": "R",
+    "frame": 8,
+    "time": 0.267,
+    "reach": 0.45,
+    "height": 1.11,
+    "side": -0.37,
+    "head": 1.45
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hook_1": {
+  "frames": 89,
+  "length": 2.933,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 18,
+    "time": 0.6,
+    "reach": 0.55,
+    "height": 1.23,
+    "side": 0.03,
+    "head": 1.36
+   },
+   {
+    "hand": "R",
+    "frame": 26,
+    "time": 0.867,
+    "reach": 0.5,
+    "height": 1.13,
+    "side": 0.23,
+    "head": 1.35
+   },
+   {
+    "hand": "L",
+    "frame": 36,
+    "time": 1.2,
+    "reach": 0.7,
+    "height": 1.0,
+    "side": 0.15,
+    "head": 1.38
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hook_2": {
+  "frames": 61,
+  "length": 2.0,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 15,
+    "time": 0.5,
+    "reach": 0.75,
+    "height": 1.4,
+    "side": 0.0,
+    "head": 1.51
+   },
+   {
+    "hand": "L",
+    "frame": 25,
+    "time": 0.833,
+    "reach": 0.55,
+    "height": 1.2,
+    "side": -0.01,
+    "head": 1.43
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hook_3": {
+  "frames": 69,
+  "length": 2.267,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 19,
+    "time": 0.633,
+    "reach": 0.72,
+    "height": 1.43,
+    "side": 0.08,
+    "head": 1.56
+   },
+   {
+    "hand": "L",
+    "frame": 48,
+    "time": 1.6,
+    "reach": 0.57,
+    "height": 1.31,
+    "side": 0.08,
+    "head": 1.57
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hook_4": {
+  "frames": 73,
+  "length": 2.4,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "R",
+    "frame": 22,
+    "time": 0.733,
+    "reach": 0.47,
+    "height": 1.11,
+    "side": 0.03,
+    "head": 1.35
+   },
+   {
+    "hand": "L",
+    "frame": 30,
+    "time": 1.0,
+    "reach": 0.65,
+    "height": 0.88,
+    "side": 0.0,
+    "head": 1.4
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hook_5": {
+  "frames": 58,
+  "length": 1.9,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "R",
+    "frame": 20,
+    "time": 0.667,
+    "reach": 0.42,
+    "height": 1.23,
+    "side": -0.13,
+    "head": 1.48
+   },
+   {
+    "hand": "L",
+    "frame": 27,
+    "time": 0.9,
+    "reach": 0.53,
+    "height": 1.09,
+    "side": 0.0,
+    "head": 1.47
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "hook": {
+  "frames": 40,
+  "length": 1.3,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 13,
+    "time": 0.433,
+    "reach": 0.55,
+    "height": 1.38,
+    "side": -0.05,
+    "head": 1.52
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "idle_1": {
+  "frames": 67,
+  "length": 2.2,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "jab_cross_1": {
+  "frames": 68,
+  "length": 2.233,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 11,
+    "time": 0.367,
+    "reach": 0.66,
+    "height": 1.36,
+    "side": 0.12,
+    "head": 1.43
+   },
+   {
+    "hand": "R",
+    "frame": 19,
+    "time": 0.633,
+    "reach": 0.69,
+    "height": 1.35,
+    "side": -0.08,
+    "head": 1.44
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "jab_cross": {
+  "frames": 65,
+  "length": 2.133,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 13,
+    "time": 0.433,
+    "reach": 0.68,
+    "height": 1.3,
+    "side": 0.09,
+    "head": 1.46
+   },
+   {
+    "hand": "R",
+    "frame": 21,
+    "time": 0.7,
+    "reach": 0.67,
+    "height": 1.37,
+    "side": -0.09,
+    "head": 1.48
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "kidney_hit": {
+  "frames": 35,
+  "length": 1.133,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "lead_jab_1": {
+  "frames": 60,
+  "length": 1.967,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 15,
+    "time": 0.5,
+    "reach": 0.78,
+    "height": 1.31,
+    "side": -0.02,
+    "head": 1.38
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "lead_jab_2": {
+  "frames": 55,
+  "length": 1.8,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 15,
+    "time": 0.5,
+    "reach": 0.75,
+    "height": 0.95,
+    "side": -0.19,
+    "head": 1.36
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "lead_jab_3": {
+  "frames": 56,
+  "length": 1.833,
+  "travel": [
+   -0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 14,
+    "time": 0.467,
+    "reach": 0.79,
+    "height": 1.01,
+    "side": -0.11,
+    "head": 1.36
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "lead_jab_4": {
+  "frames": 33,
+  "length": 1.067,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 14,
+    "time": 0.467,
+    "reach": 0.77,
+    "height": 1.02,
+    "side": -0.24,
+    "head": 1.18
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "lead_jab": {
+  "frames": 46,
+  "length": 1.5,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 12,
+    "time": 0.4,
+    "reach": 0.74,
+    "height": 1.45,
+    "side": -0.01,
+    "head": 1.47
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "left_block_1": {
+  "frames": 46,
+  "length": 1.5,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 33,
+    "time": 1.1,
+    "reach": 0.51,
+    "height": 1.27,
+    "side": 0.04,
+    "head": 1.47
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "left_block": {
+  "frames": 47,
+  "length": 1.533,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 2,
+    "time": 0.067,
+    "reach": 0.42,
+    "height": 1.3,
+    "side": 0.23,
+    "head": 1.52
+   },
+   {
+    "hand": "L",
+    "frame": 34,
+    "time": 1.133,
+    "reach": 0.52,
+    "height": 1.23,
+    "side": 0.13,
+    "head": 1.44
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "left_pivot_1": {
+  "frames": 39,
+  "length": 1.267,
+  "travel": [
+   0.651,
+   -0.382
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "left_pivot": {
+  "frames": 39,
+  "length": 1.267,
+  "travel": [
+   0.666,
+   -0.194
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "light_hit_to_head_1": {
+  "frames": 26,
+  "length": 0.833,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "light_hit_to_head_2": {
+  "frames": 25,
+  "length": 0.8,
+  "travel": [
+   -0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "light_hit_to_head": {
+  "frames": 24,
+  "length": 0.767,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "livershot_knockdown": {
+  "frames": 85,
+  "length": 2.8,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 7,
+    "time": 0.233,
+    "reach": 0.58,
+    "height": 1.27,
+    "side": 0.0,
+    "head": 1.49
+   },
+   {
+    "hand": "R",
+    "frame": 21,
+    "time": 0.7,
+    "reach": 0.5,
+    "height": 0.21,
+    "side": -0.24,
+    "head": 0.66
+   },
+   {
+    "hand": "L",
+    "frame": 55,
+    "time": 1.833,
+    "reach": 0.5,
+    "height": 0.79,
+    "side": 0.16,
+    "head": 1.02
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "long_left_side_step": {
+  "frames": 25,
+  "length": 0.8,
+  "travel": [
+   0.545,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "long_right_side_step": {
+  "frames": 26,
+  "length": 0.833,
+  "travel": [
+   -0.723,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "long_step_forward": {
+  "frames": 31,
+  "length": 1.0,
+  "travel": [
+   0.0,
+   -1.137
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "medium_hit_to_head_1": {
+  "frames": 29,
+  "length": 0.933,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "medium_hit_to_head_2": {
+  "frames": 33,
+  "length": 1.067,
+  "travel": [
+   -0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 29,
+    "time": 0.967,
+    "reach": 0.42,
+    "height": 1.28,
+    "side": 0.21,
+    "head": 1.53
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "medium_hit_to_head": {
+  "frames": 31,
+  "length": 1.0,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "medium_left_side_step": {
+  "frames": 26,
+  "length": 0.833,
+  "travel": [
+   0.387,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "medium_right_side_step": {
+  "frames": 26,
+  "length": 0.833,
+  "travel": [
+   -0.471,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "medium_step_forward": {
+  "frames": 29,
+  "length": 0.933,
+  "travel": [
+   -0.0,
+   -0.956
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "punch_combo": {
+  "frames": 67,
+  "length": 2.2,
+  "travel": [
+   -0.001,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 19,
+    "time": 0.633,
+    "reach": 0.67,
+    "height": 1.61,
+    "side": 0.1,
+    "head": 1.55
+   },
+   {
+    "hand": "R",
+    "frame": 26,
+    "time": 0.867,
+    "reach": 0.61,
+    "height": 1.59,
+    "side": -0.06,
+    "head": 1.53
+   },
+   {
+    "hand": "L",
+    "frame": 34,
+    "time": 1.133,
+    "reach": 0.62,
+    "height": 1.59,
+    "side": 0.13,
+    "head": 1.54
+   },
+   {
+    "hand": "R",
+    "frame": 41,
+    "time": 1.367,
+    "reach": 0.56,
+    "height": 1.58,
+    "side": -0.05,
+    "head": 1.56
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.174
+  ]
+ },
+ "receive_punch_to_the_face": {
+  "frames": 40,
+  "length": 1.3,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.943,
+  "feet": [
+   0.175,
+   0.171
+  ]
+ },
+ "receive_stomach_uppercut": {
+  "frames": 46,
+  "length": 1.5,
+  "travel": [
+   -0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 17,
+    "time": 0.567,
+    "reach": 0.62,
+    "height": 0.91,
+    "side": 0.03,
+    "head": 1.06
+   }
+  ],
+  "hips_height": 0.943,
+  "feet": [
+   0.175,
+   0.171
+  ]
+ },
+ "receive_uppercut_to_the_face": {
+  "frames": 38,
+  "length": 1.233,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.943,
+  "feet": [
+   0.175,
+   0.171
+  ]
+ },
+ "receiving_a_big_uppercut": {
+  "frames": 74,
+  "length": 2.433,
+  "travel": [
+   0.0,
+   1.513
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 29,
+    "time": 0.967,
+    "reach": 0.73,
+    "height": 1.14,
+    "side": -0.24,
+    "head": 1.39
+   },
+   {
+    "hand": "L",
+    "frame": 47,
+    "time": 1.567,
+    "reach": 0.62,
+    "height": 0.98,
+    "side": -0.03,
+    "head": 1.41
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "receiving_an_uppercut": {
+  "frames": 51,
+  "length": 1.667,
+  "travel": [
+   0.0,
+   1.132
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 22,
+    "time": 0.733,
+    "reach": 0.54,
+    "height": 1.28,
+    "side": 0.09,
+    "head": 1.44
+   },
+   {
+    "hand": "L",
+    "frame": 37,
+    "time": 1.233,
+    "reach": 0.54,
+    "height": 1.18,
+    "side": 0.04,
+    "head": 1.45
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "rib_hit": {
+  "frames": 31,
+  "length": 1.0,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 5,
+    "time": 0.167,
+    "reach": 0.46,
+    "height": 1.21,
+    "side": 0.17,
+    "head": 1.55
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "right_block_1": {
+  "frames": 44,
+  "length": 1.433,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 3,
+    "time": 0.1,
+    "reach": 0.44,
+    "height": 1.41,
+    "side": 0.08,
+    "head": 1.56
+   },
+   {
+    "hand": "L",
+    "frame": 35,
+    "time": 1.167,
+    "reach": 0.47,
+    "height": 1.29,
+    "side": 0.13,
+    "head": 1.49
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "right_block": {
+  "frames": 52,
+  "length": 1.7,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "right_pivot_1": {
+  "frames": 30,
+  "length": 0.967,
+  "travel": [
+   -0.469,
+   -0.285
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "right_pivot": {
+  "frames": 38,
+  "length": 1.233,
+  "travel": [
+   -0.422,
+   -0.59
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 4,
+    "time": 0.133,
+    "reach": 0.45,
+    "height": 1.24,
+    "side": 0.19,
+    "head": 1.46
+   }
+  ],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "short_left_side_step": {
+  "frames": 25,
+  "length": 0.8,
+  "travel": [
+   0.223,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "short_right_side_step": {
+  "frames": 27,
+  "length": 0.867,
+  "travel": [
+   -0.272,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "short_step_forward": {
+  "frames": 31,
+  "length": 1.0,
+  "travel": [
+   0.0,
+   -0.57
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "side_hit": {
+  "frames": 30,
+  "length": 0.967,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "sitting_1": {
+  "frames": 121,
+  "length": 4.0,
+  "travel": [
+   0.0,
+   0.001
+  ],
+  "punches": [],
+  "hips_height": 0.629,
+  "feet": [
+   0.166,
+   0.164
+  ]
+ },
+ "sitting_idle": {
+  "frames": 327,
+  "length": 10.867,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.146,
+  "feet": [
+   0.163,
+   0.118
+  ]
+ },
+ "sitting": {
+  "frames": 179,
+  "length": 5.933,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.629,
+  "feet": [
+   0.185,
+   0.18
+  ]
+ },
+ "step_backward_1": {
+  "frames": 25,
+  "length": 0.8,
+  "travel": [
+   0.0,
+   0.624
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "step_backward": {
+  "frames": 26,
+  "length": 0.833,
+  "travel": [
+   0.0,
+   0.722
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "stomach_hit": {
+  "frames": 37,
+  "length": 1.2,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "taunt": {
+  "frames": 50,
+  "length": 1.633,
+  "travel": [
+   0.0,
+   -0.0
+  ],
+  "punches": [],
+  "hips_height": 0.889,
+  "feet": [
+   0.171,
+   0.171
+  ]
+ },
+ "victory": {
+  "frames": 136,
+  "length": 4.5,
+  "travel": [
+   0.0,
+   0.0
+  ],
+  "punches": [],
+  "hips_height": 1.009,
+  "feet": [
+   0.169,
+   0.169
+  ]
+ },
+ "warming_up": {
+  "frames": 190,
+  "length": 6.3,
+  "travel": [
+   -0.0,
+   0.0
+  ],
+  "punches": [
+   {
+    "hand": "L",
+    "frame": 82,
+    "time": 2.733,
+    "reach": 0.58,
+    "height": 1.7,
+    "side": 0.01,
+    "head": 1.67
+   },
+   {
+    "hand": "R",
+    "frame": 93,
+    "time": 3.1,
+    "reach": 0.46,
+    "height": 1.73,
+    "side": -0.01,
+    "head": 1.64
+   },
+   {
+    "hand": "L",
+    "frame": 107,
+    "time": 3.567,
+    "reach": 0.59,
+    "height": 1.45,
+    "side": 0.36,
+    "head": 1.65
+   },
+   {
+    "hand": "R",
+    "frame": 147,
+    "time": 4.9,
+    "reach": 0.51,
+    "height": 0.91,
+    "side": -0.17,
+    "head": 1.11
+   },
+   {
+    "hand": "L",
+    "frame": 154,
+    "time": 5.133,
+    "reach": 0.51,
+    "height": 0.83,
+    "side": 0.02,
+    "head": 0.91
+   }
+  ],
+  "hips_height": 0.943,
+  "feet": [
+   0.176,
+   0.179
+  ]
+ }
+}

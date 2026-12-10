@@ -93,7 +93,7 @@ func spend_stamina(amount: float) -> void:
 
 ## Centre-to-centre distance at which a full-extension straight punch lands.
 func arm_range() -> float:
-	return 0.42 * profile.reach_cm / 100.0 + 0.25
+	return cfg.f("movement", "arm_range_per_reach", 0.42) * profile.reach_cm / 100.0 + cfg.f("movement", "arm_range_base", 0.42)
 
 
 func punch_range(id: String) -> float:

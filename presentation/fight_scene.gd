@@ -23,6 +23,9 @@ var _stools: Array[Node3D] = []
 var _stool_spots: Array[Vector3] = []
 var _condition_timer := 0.0
 var _player := 0
+var _dev_camera := false
+var _dev_time := 0.0
+var _dev_stage := 0
 
 
 func _ready() -> void:
@@ -33,7 +36,7 @@ func _ready() -> void:
 	speed = float(Game.arg("speed", "1"))
 
 	var half := sim.cfg.f("fight", "ring_half_size", 2.9)
-	RingBuilder.build(self, half)
+	RingBuilder.build(self, half, Game.has_arg("lowfx"))
 	var seat := half - 0.55
 	_stool_spots = [Vector3(-seat, 0, -seat), Vector3(seat, 0, seat)]
 	for n in 2:
@@ -55,6 +58,16 @@ func _ready() -> void:
 	camera.subjects = rigs
 	camera.current = true
 	camera.cut_to(BroadcastCamera.Shot.WIDE)
+	if Game.has_arg("cam"):
+		# Developer view: a fixed camera for checking the rigs.
+		camera.auto_cut = false
+		var parts := Game.arg("cam").split(",")
+		if parts.size() >= 6:
+			camera.fixed_view(Vector3(float(parts[0]), float(parts[1]), float(parts[2])), Vector3(float(parts[3]), float(parts[4]), float(parts[5])), 40.0)
+		else:
+			camera.ringside_radius = float(parts[0])
+			camera.cut_to(BroadcastCamera.Shot.RINGSIDE)
+		_dev_camera = true
 
 	hud = FightHud.new()
 	add_child(hud)
@@ -116,6 +129,16 @@ func _process(delta: float) -> void:
 			if _timer <= 0.0 or Input.is_action_just_pressed("ui_accept"):
 				Game.last_result = sim.result
 				Game.goto(RESULTS_SCENE)
+	# Developer check: force the knockdown and get-up animation without the simulation.
+	if Game.has_arg("knock"):
+		_dev_time += delta
+		var at := float(Game.arg("knock"))
+		if _dev_stage == 0 and _dev_time >= at:
+			_dev_stage = 1
+			rigs[0].knock_down()
+		elif _dev_stage == 1 and _dev_time >= at + 4.0:
+			_dev_stage = 2
+			rigs[0].get_up()
 	_condition_timer -= delta
 	if _condition_timer <= 0.0:
 		_condition_timer = 0.4
@@ -177,8 +200,7 @@ func _handle_events() -> void:
 			"punch_start":
 				var punch := sim.cfg.punch(str(ev["punch"]))
 				var windup := float(ev["windup"]) * FightSim.TICK_SECONDS / maxf(speed, 0.3)
-				var recover := float(punch["recover"]) * FightSim.TICK_SECONDS * 0.9 / maxf(speed, 0.3)
-				rigs[int(ev["attacker"])].start_punch(punch, windup, recover)
+				rigs[int(ev["attacker"])].start_punch(str(ev["punch"]), punch, windup)
 			"punch_result":
 				_on_punch(ev)
 			"clinch":
@@ -192,7 +214,8 @@ func _handle_events() -> void:
 				var who := int(ev["fighter"])
 				rigs[who].knock_down()
 				_slow_motion = 1.3
-				camera.close_up(who, 9.0)
+				if not _dev_camera:
+					camera.close_up(who, 9.0)
 				hud.banner("DOWN!", 1.8, UIKit.BLOOD)
 				hud.comment("knockdown", _surname(int(ev["by"])), _surname(who), 0, true)
 				AudioEvents.sfx("knockdown", 1.0)
@@ -203,7 +226,8 @@ func _handle_events() -> void:
 				rigs[int(ev["fighter"])].get_up()
 				hud.comment("getup", "", _surname(int(ev["fighter"])), 0, true)
 			"resume":
-				camera.cut_to(BroadcastCamera.Shot.WIDE)
+				if not _dev_camera:
+					camera.cut_to(BroadcastCamera.Shot.WIDE)
 			"round_end":
 				hud.banner("BELL", 1.4)
 				hud.comment("round_end", "", "", 0, true)

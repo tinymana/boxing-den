@@ -16,6 +16,7 @@ var args: Dictionary = {}
 var _shot_times: Array[float] = []
 var _quit_after := -1.0
 var _started_ms := 0
+var _elapsed := 0.0
 
 
 func _ready() -> void:
@@ -35,6 +36,8 @@ func _ready() -> void:
 		_shot_times.append(float(piece))
 	_quit_after = float(args.get("quit-after", "-1"))
 	_started_ms = Time.get_ticks_msec()
+	if args.has("lowfx"):
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	# Debug runs from the editor host the developer helper (see tools/dev_agent.gd),
 	# so tests and screenshots can be started from files while the game is open.
 	if OS.is_debug_build() and not args.has("no-agent") and ResourceLoader.exists("res://tools/dev_agent.gd"):
@@ -62,10 +65,12 @@ func new_seed() -> int:
 	return fight_seed
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _shot_times.is_empty() and _quit_after < 0.0:
 		return
-	var elapsed := float(Time.get_ticks_msec() - _started_ms) / 1000.0
+	# Game time, not wall-clock time, so captures land on the same moment on any machine.
+	_elapsed += delta
+	var elapsed := _elapsed
 	if not _shot_times.is_empty() and elapsed >= _shot_times[0]:
 		var stamp: float = _shot_times.pop_front()
 		_capture("%s_%05.1f" % [arg("shot-name", "shot"), stamp])
