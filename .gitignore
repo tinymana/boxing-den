@@ -9,7 +9,5 @@ test_output/
 # Paid third-party asset (Blood & Gore VFX): licence forbids redistribution, so it is not in the public repo.
 addons/blood_vfx/
 
-# Licensed crowd recordings supplied by the studio: kept out of the public repo.
-audio/sfx/crowd_loop.mp3
-audio/sfx/crowd_roar*.mp3
-audio/sfx/crowd_chant*.mp3
+# Sound effects supplied by the studio from licensed libraries: kept out of the public repo.
+audio/sfx/*.mp3

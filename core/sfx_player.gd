@@ -37,7 +37,7 @@ func _ready() -> void:
 func _load(sfx_id: String) -> Array:
 	if not _streams.has(sfx_id):
 		var found: Array = []
-		for suffix: String in ["", "_2", "_3", "_4"]:
+		for suffix: String in ["", "_2", "_3", "_4", "_5"]:
 			var path := FOLDER + sfx_id + suffix + ".mp3"
 			if ResourceLoader.exists(path):
 				found.append(load(path))

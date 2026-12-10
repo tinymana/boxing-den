@@ -125,7 +125,16 @@ def auto_rig(mesh):
     is_left = np.array([n.startswith("Left") for n in names]); is_right = np.array([n.startswith("Right") for n in names])
     big = 1e3
     # out along an arm: only that arm (and the upper chest where it joins)
-    arm_zone = (np.abs(V[:, 0]) > shoulder_x * 1.05) & (V[:, 2] > 0.6 * H)
+    # A vertex is on an arm only if it is out past the shoulder AND close to the line of the
+    # arm; a wide dress, a bust or long hair below the armpit stays with the body.
+    arm_line = np.zeros(len(V))
+    for side, sx in (("Left", 1.0), ("Right", -1.0)):
+        a0, a1 = J[side+"Arm"], J[side+"HandEnd"]
+        reach = max((a1.x - a0.x) * sx, 1e-4)
+        along = np.clip((V[:, 0] * sx - a0.x * sx) / reach, 0.0, 1.0)
+        line_z = a0.z + (a1.z - a0.z) * along
+        arm_line = np.where(V[:, 0] * sx > 0, line_z, arm_line)
+    arm_zone = (np.abs(V[:, 0]) > shoulder_x * 1.05) & (V[:, 2] > arm_line - 0.075 * H)
     upper = np.array([n in ("Spine2",) for n in names])
     D = np.where(arm_zone[:, None] & ~(is_arm | upper)[None], big, D)
     D = np.where(~arm_zone[:, None] & is_arm[None], big, D)
