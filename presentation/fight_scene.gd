@@ -200,6 +200,7 @@ func _process(delta: float) -> void:
 		rig.clock = _clock
 		rig.recording = state == State.FIGHT
 	referee.clock = _clock
+	referee.view_from = camera.global_position
 	referee.recording = state == State.FIGHT
 	match state:
 		State.REPLAY:

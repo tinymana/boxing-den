@@ -431,10 +431,12 @@ func react(result: String, side: int, damage: float, is_body: bool) -> void:
 	match result:
 		"landed":
 			var force := clampf(damage / 9.0, 0.25, 1.6)
+			# The reaction clip carries the body; the spring only adds the snap of the head.
+			# (Together at full strength they folded him backwards at the waist.)
 			if is_body:
-				_sway_vel += Vector3(0.0, -0.6, -0.5) * force
+				_sway_vel += Vector3(0.0, -0.3, -0.2) * force
 			else:
-				_sway_vel += Vector3(-from_side * 1.2, -0.2, -1.6) * force
+				_sway_vel += Vector3(-from_side * 0.55, -0.1, -0.6) * force
 			var group := "body" if is_body else "head_light"
 			if is_body and damage >= 8.0:
 				group = "body_big"
@@ -634,7 +636,7 @@ func _process(delta: float) -> void:
 
 	_sway_vel += (-140.0 * _sway - 17.0 * _sway_vel) * delta
 	_sway += _sway_vel * delta
-	_sway = _sway.limit_length(0.45)
+	_sway = _sway.limit_length(0.3)
 	_keep_apart(delta)
 	_place_model()
 
@@ -969,7 +971,7 @@ func _apply_sway() -> void:
 	hips_pose.origin.y += _sway.y * 0.5 / _k
 	hips_pose.origin.x += _sway.x * 0.25 / _k
 	_skel.set_bone_global_pose(hips, hips_pose)
-	for part: Array in [["Spine", 0.4], ["Spine2", 0.4], ["Neck", 0.5]]:
+	for part: Array in [["Spine", 0.15], ["Spine2", 0.3], ["Neck", 0.6]]:      # mostly the head and shoulders, not a hinge at the waist
 		var index := _bone(str(part[0]))
 		var pose := _skel.get_bone_global_pose(index)
 		var share := Basis.IDENTITY.slerp(turn, float(part[1]))

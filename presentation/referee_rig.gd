@@ -31,6 +31,8 @@ var _out_of_place := 0.0          # seconds his view of the fight has been bad
 var _between := 0.0               # seconds left of stepping in between the boxers
 ## When set (a Vector3), he walks there and waits instead of following the boxers:
 ## the centre of the ring during introductions, beside the winner at the end.
+## Where the broadcast camera is: he keeps out of its line to the boxers.
+var view_from := Vector3(0, 2.8, 12.6)
 var park_at: Variant = null
 ## World position his nearer hand goes to (raising the winner's arm), or null.
 var hold_point: Variant = null
@@ -200,6 +202,9 @@ func _process(delta: float) -> void:
 			spot = Vector3(clampf(spot.x, -limit, limit), 0.0, clampf(spot.z, -limit, limit))
 			var room := minf(spot.distance_to(a), spot.distance_to(b))
 			var score := -absf(absf(angle) - 90.0) * 0.012 - over * 2.5 - _pos.distance_to(spot) * 0.22 + minf(room, ROOM - 0.6) * 1.2
+			# Never between the camera and the fight: a referee works the far side of the action.
+			var toward_camera := Vector3(view_from.x - mid.x, 0.0, view_from.z - mid.z).normalized()
+			score -= maxf(0.0, (spot - mid).normalized().dot(toward_camera) + 0.15) * 3.0
 			if score > best_score:
 				best_score = score
 				goal = spot
@@ -214,7 +219,8 @@ func _process(delta: float) -> void:
 		var range_now := from_mid.length()
 		var side_on := absf(from_mid.normalized().dot(line.normalized())) if line.length() > 0.05 and range_now > 0.05 else 0.0
 		var nearest := minf(_pos.distance_to(a), _pos.distance_to(b))
-		var good := nearest > 1.55 and range_now < ROOM + 1.3 and side_on < 0.8
+		var blocking := from_mid.normalized().dot(Vector3(view_from.x - mid.x, 0.0, view_from.z - mid.z).normalized()) > 0.35
+		var good := nearest > 1.55 and range_now < ROOM + 1.3 and side_on < 0.8 and not blocking
 		_out_of_place = 0.0 if good else _out_of_place + delta
 		if _out_of_place < 0.7:
 			goal = _pos                   # happy where he is: stand and watch
