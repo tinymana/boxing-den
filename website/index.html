@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOXING DEN — Champions aren't born. They're built.</title>
+<meta name="claude:search" content="Promo website for BOXING DEN, a boxing management RPG and 3D sports simulation by Tiny Mana Studios. Visitors read about the game, compare two fictional boxers in a tale of the tape, and play a 60-second corner break between rounds. Dark arena look in black, gold and oxblood red with a Steam wishlist button.">
+<link rel="artifact-thumbnail" href="img/og.jpg">
+<meta name="description" content="Run the gym. Work the corner. BOXING DEN is a boxing management RPG where you never throw a punch, and every fight is still yours to win or lose.">
+<meta property="og:title" content="BOXING DEN">
+<meta property="og:description" content="Champions aren't born. They're built. A boxing management RPG from Tiny Mana Studios.">
+<meta property="og:image" content="img/og.jpg">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preload" as="image" href="img/key-art.webp" media="(min-width: 700px)">
+<style>
+/* Plan: black arena, antique gold, oxblood. One typeface family (Barlow / Barlow Condensed italic) echoing
+   the slanted logo. The slant (-11deg) is the only repeated device. The playable corner is the one loud thing. */
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-style:italic;font-display:swap;src:url(fonts/barlow-condensed-latin-800-italic.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:italic;font-display:swap;src:url(fonts/barlow-condensed-latin-700-italic.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+:root{--black:#000;--ring:#0c0a09;--panel:#15110f;--line:#2c2520;--gold:#c9a24a;--gold-hi:#f0d58a;--gold-lo:#7d5f22;--ox:#6e1414;--blood:#c2201c;--steel:#c9cdd2;--canvas:#ece6d6;--mute:#9a9188;--disp:"Barlow Condensed","Arial Narrow",Impact,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--black);color:var(--canvas);font:400 18px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+h1,h2,h3,p{margin:0}
+.wrap{width:min(1180px,100% - 48px);margin-inline:auto}
+.disp{font-family:var(--disp);font-weight:800;font-style:italic;text-transform:uppercase;line-height:.92;letter-spacing:-.005em}
+:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.btn{display:inline-block;font:700 italic 22px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em;text-decoration:none;padding:16px 30px 15px;transform:skewX(-11deg);border:0;cursor:pointer;color:#120c02;background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));box-shadow:0 0 0 1px #000,0 10px 30px rgba(201,162,74,.22)}
+.btn>span{display:inline-block;transform:skewX(11deg)}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:rgba(0,0,0,.55);color:var(--canvas);box-shadow:inset 0 0 0 1.5px var(--steel)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1.5px var(--gold-hi);color:var(--gold-hi);filter:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:absolute;inset:0 0 auto 0;z-index:5;padding:20px 0}
+.nav .wrap{display:flex;align-items:center;gap:28px}
+.nav .studio{width:168px;mix-blend-mode:lighten;-webkit-mask-image:radial-gradient(ellipse at center,#000 52%,transparent 74%);mask-image:radial-gradient(ellipse at center,#000 52%,transparent 74%)}
+.nav nav{margin-left:auto;display:flex;gap:26px;font:600 18px/1 var(--disp);letter-spacing:.04em;text-transform:uppercase}
+.nav nav a{text-decoration:none;color:#fff;padding:8px 0;text-shadow:0 1px 8px #000}
+.nav nav a:hover{color:var(--gold-hi)}
+@media (max-width:760px){.nav nav{display:none}}
+</style>
+<header class="nav"><div class="wrap">
+  <img class="studio" src="img/tiny-mana.webp" alt="Tiny Mana Studios" width="360" height="96">
+  <nav aria-label="Sections"><a href="#corner">The corner</a><a href="#tape">The fighters</a><a href="#plan">Tactics</a><a href="#gym">The gym</a></nav>
+</div></header>
+
+<style>
+.hero{position:relative;min-height:min(100svh,940px);display:flex;align-items:flex-end;overflow:hidden;isolation:isolate}
+.hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 30%;z-index:-2}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.72) 34%,rgba(0,0,0,0) 62%),linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 34%),linear-gradient(180deg,rgba(0,0,0,.8) 0%,rgba(0,0,0,0) 20%)}
+.hero .wrap{padding:120px 0 64px}
+.hero .logo{width:min(540px,92%);margin-left:-14px;filter:drop-shadow(0 18px 40px rgba(0,0,0,.8));animation:slam .7s cubic-bezier(.2,.9,.25,1) both}
+@keyframes slam{from{opacity:0;transform:scale(1.18)}60%{opacity:1}to{transform:scale(1)}}
+.hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hero .tag{font-size:clamp(34px,4.6vw,60px);margin-top:26px;color:var(--canvas);text-shadow:0 2px 20px #000}
+.hero .pitch{max-width:30em;margin-top:18px;font-size:20px;color:#d9d2c3;text-shadow:0 1px 12px #000}
+.hero .cta{display:flex;flex-wrap:wrap;gap:18px 22px;margin:34px 0 0 6px}
+.hero .status{margin-top:26px;font-size:15px;color:var(--mute)}
+@media (max-width:700px){
+  .hero{min-height:0;display:block}
+  .hero picture,.hero picture img{position:relative;height:62vw;object-position:78% 20%}
+  .hero picture{display:block}
+  .hero::before{background:linear-gradient(0deg,#000 38%,rgba(0,0,0,0) 62%)}
+  .hero .wrap{padding:0 0 56px;margin-top:-17vw;position:relative}
+  .hero .logo{margin-left:-6px;width:100%}
+}
+</style>
+<section class="hero">
+  <picture>
+    <source media="(max-width: 700px)" srcset="img/key-art-900.webp">
+    <img src="img/key-art.webp" alt="A cut and sweating boxer sits on his corner stool under the arena lights, a towel around his shoulders." width="1672" height="941">
+  </picture>
+  <div class="wrap">
+    <h1>Boxing Den</h1>
+    <img class="logo" src="img/logo.webp" srcset="img/logo-700.webp 700w, img/logo.webp 1400w" sizes="(max-width:700px) 92vw, 640px" alt="" width="1400" height="467">
+    <p class="tag disp">Champions aren't born.<br>They're built.</p>
+    <p class="pitch">Run the gym. Work the corner. A boxing management RPG where you never throw a punch, and every fight is still yours to win or lose.</p>
+    <div class="cta">
+      <a class="btn" data-steam href="https://store.steampowered.com/"><span>Wishlist on Steam</span></a>
+      <a class="btn ghost" href="#corner"><span>Work a corner now</span></a>
+    </div>
+    <p class="status">In development for PC by Tiny Mana Studios. Image is key art, not gameplay.</p>
+  </div>
+</section>
+
+<style>
+.premise{padding:110px 0 100px;background:linear-gradient(180deg,#000,var(--ring))}
+.premise h2{font-size:clamp(56px,10.5vw,150px);color:var(--canvas)}
+.premise .lede{max-width:34em;margin-top:28px;font-size:22px;color:#d9d2c3}
+.premise ol{list-style:none;margin:64px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line)}
+.premise li{padding:28px 30px 0 0}
+.premise li+li{padding-left:30px;border-left:1px solid var(--line)}
+.premise h3{font:700 italic 30px/1 var(--disp);text-transform:uppercase;color:var(--gold)}
+.premise li p{margin-top:12px;color:#cfc7b8}
+@media (max-width:820px){.premise{padding:70px 0}.premise ol{grid-template-columns:1fr}.premise li,.premise li+li{padding:24px 0;border-left:0;border-bottom:1px solid var(--line)}}
+</style>
+<section class="premise"><div class="wrap">
+  <h2 class="disp">You never throw a punch.</h2>
+  <p class="lede">Every fight is fought by the boxers themselves, in full 3D, according to who they are, how you prepared them and what you tell them. Your job is everything else.</p>
+  <ol>
+    <li><h3>Before the bell</h3><p>Scout a prospect, sign him, build his camp around the man he is about to face, and get him to the weight.</p></li>
+    <li><h3>During the round</h3><p>Watch. He manages distance, picks his punches, covers up when he is hurt. You see what is working and what is not.</p></li>
+    <li><h3>Between rounds</h3><p>Sixty seconds on the stool. Stop the bleeding, get his breath back, change the plan, or stop the fight.</p></li>
+  </ol>
+</div></section>
+
+<style>
+.corner{padding:100px 0 110px;background:var(--ring);border-top:1px solid var(--line)}
+.corner h2{font-size:clamp(46px,7vw,96px)}
+.corner .intro{max-width:38em;margin-top:20px;color:#d9d2c3}
+.stage{margin-top:44px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--black);box-shadow:0 0 0 1px var(--line),0 40px 90px rgba(0,0,0,.6)}
+.view{position:relative;min-height:560px;overflow:hidden}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.view::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.9),rgba(0,0,0,0) 46%),linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,0) 22%)}
+.clock{position:absolute;z-index:2;top:18px;left:18px;display:flex;align-items:stretch;transform:skewX(-11deg);box-shadow:0 0 0 1px #000}
+.clock b,.clock span{display:block;padding:8px 14px 6px;font:800 italic 20px/1 var(--disp);text-transform:uppercase}
+.clock b{background:var(--ox);color:#fff}
+.clock span{background:#000;color:var(--gold-hi);font-size:34px;min-width:76px;text-align:center;font-variant-numeric:tabular-nums}
+.clock.low span{color:#ff5a4f}
+.says{position:absolute;z-index:2;left:22px;right:22px;bottom:22px}
+.says q{display:block;font:700 italic clamp(26px,3vw,38px)/1.05 var(--disp);text-transform:uppercase;color:#fff;quotes:"“" "”";text-shadow:0 2px 14px #000}
+.says small{display:block;margin-top:8px;font-size:15px;color:var(--gold)}
+.work{padding:26px 28px 28px;display:flex;flex-direction:column;gap:22px}
+.meters{display:grid;gap:13px}
+.m{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:12px;font-size:16px}
+.m .bar{position:relative;height:12px;background:#231d19;transform:skewX(-11deg)}
+.m .bar i{position:absolute;inset:0 auto 0 0;background:var(--gold);transition:width .5s cubic-bezier(.2,.8,.2,1),background-color .3s}
+.m.bad .bar i{background:var(--blood)}
+.m .bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}
+.m output{font:600 18px/1 var(--disp);text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--mute);margin-top:-6px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.act{appearance:none;text-align:left;padding:12px 14px 11px;background:var(--panel);border:1px solid var(--line);color:var(--canvas);cursor:pointer;font:500 16px/1.25 var(--body);display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.act b{font:700 italic 22px/1 var(--disp);text-transform:uppercase}
+.act em{font:600 20px/1 var(--disp);font-style:normal;color:var(--gold-hi)}
+.act span{grid-column:1/-1;color:var(--mute);font-size:14px}
+.act:hover:not(:disabled){border-color:var(--gold)}
+.act:disabled{opacity:.38;cursor:not-allowed}
+.act.done{opacity:1;border-color:var(--gold-lo);background:#1c1508}
+.act.done em{color:var(--mute)}
+.talk{grid-column:1/-1;display:none;gap:8px;grid-template-columns:repeat(3,1fr)}
+.talk.open{display:grid}
+.talk button{appearance:none;padding:10px;background:#000;border:1px solid var(--gold-lo);color:var(--canvas);font:500 15px/1.25 var(--body);cursor:pointer;text-align:left}
+.talk button:hover{border-color:var(--gold-hi)}
+.bell{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-left:6px}
+.bell .btn{font-size:20px;padding:13px 24px 12px}
+.verdict{display:none;padding:18px 20px;border-left:4px solid var(--gold);background:var(--panel)}
+.verdict.show{display:block}
+.verdict.stopped{border-color:var(--blood)}
+.verdict h3{font:800 italic 30px/1 var(--disp);text-transform:uppercase}
+.verdict p{margin-top:8px;color:#d9d2c3;font-size:16px}
+@media (max-width:900px){.stage{grid-template-columns:1fr}.view{min-height:0;aspect-ratio:4/3.4}}
+@media (max-width:520px){.m{grid-template-columns:112px 1fr 34px;font-size:15px}.acts{grid-template-columns:1fr}.talk{grid-template-columns:1fr}.work{padding:20px 16px}}
+</style>
+<section class="corner" id="corner"><div class="wrap">
+  <h2 class="disp">Sixty seconds.<br>It is not enough.</h2>
+  <p class="intro">End of round two. Marcus Vale is cut over the left eye and his right eye is closing. Every job in the corner costs time, the jobs add up to more than a minute, and the ringside doctor looks him over before the bell. Try it: this runs on the game's own corner rules, with the cutman on auto-assist.</p>
+
+  <div class="stage">
+    <div class="view">
+      <img src="img/corner.webp" alt="First-person view of your boxer on the stool between rounds." width="1112" height="941" loading="lazy">
+      <div class="clock" id="clock" role="timer" aria-label="Seconds left in the break"><b>Corner</b><span id="secs">60</span></div>
+      <div class="says"><q id="line">I can't see out of my right eye, coach.</q><small>Marcus “The Surgeon” Vale, after round 2 of 3</small></div>
+    </div>
+    <div class="work">
+      <div class="meters" aria-live="polite">
+        <div class="m" id="m-cut"><span>Cut, left eye</span><div class="bar"><i></i><u style="left:80%"></u></div><output></output></div>
+        <div class="m" id="m-swell"><span>Swelling, right eye</span><div class="bar"><i></i><u style="left:90%"></u></div><output></output></div>
+        <p class="note">Past the white line, the doctor stops the fight.</p>
+        <div class="m" id="m-stam"><span>Stamina</span><div class="bar"><i></i></div><output></output></div>
+        <div class="m" id="m-comp"><span>Composure</span><div class="bar"><i></i></div><output></output></div>
+        <div class="m" id="m-trust"><span>Trust in you</span><div class="bar"><i></i></div><output></output></div>
+      </div>
+      <div class="acts">
+        <button class="act" data-act="cut"><b>Work the cut</b><em>18s</em><span>Slows the bleeding. The cut stays.</span></button>
+        <button class="act" data-act="swell"><b>Ice the eye</b><em>16s</em><span>Eases the swelling for a while.</span></button>
+        <button class="act" data-act="breathe"><b>Slow his breathing</b><em>12s</em><span>Composure, and a little wind.</span></button>
+        <button class="act" data-act="water"><b>Water</b><em>8s</em><span>A small lift in stamina.</span></button>
+        <button class="act" data-act="talk" style="grid-column:1/-1"><b>Talk to him</b><em>8s</em><span>Vale is a calm man. Choose your words.</span></button>
+        <div class="talk" id="talk">
+          <button data-say="fire_up">“He's nothing. Go and take it from him!”</button>
+          <button data-say="reassure">“You're fine. You're doing fine.”</button>
+          <button data-say="technical">“Jab, step left, make him reset.”</button>
+        </div>
+      </div>
+      <div class="bell">
+        <button class="btn" id="bell"><span>Seconds out</span></button>
+        <button class="btn ghost" id="again"><span>Start the break again</span></button>
+      </div>
+      <div class="verdict" id="verdict" role="status"><h3></h3><p></p></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.tape{padding:110px 0;background:#000;border-top:1px solid var(--line)}
+.tape h2{font-size:clamp(46px,7vw,96px)}
+.tape .intro{max-width:36em;margin-top:20px;color:#d9d2c3}
+.card{margin-top:50px;border-top:3px solid var(--gold);background:linear-gradient(180deg,var(--panel),#0a0807)}
+.names{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;padding:30px 34px 22px;gap:20px}
+.names div:last-child{text-align:right}
+.names .nick{font:600 20px/1 var(--disp);text-transform:uppercase;letter-spacing:.06em;color:var(--gold)}
+.names .nm{font:800 italic clamp(34px,5vw,64px)/.95 var(--disp);text-transform:uppercase;margin-top:6px}
+.names .style{color:var(--mute);margin-top:6px;font-size:16px}
+.names .vs{font:800 italic 30px/1 var(--disp);color:var(--blood);padding-bottom:10px}
+.rows{border-top:1px solid var(--line)}
+.r{display:grid;grid-template-columns:1fr 190px 1fr;align-items:center;gap:18px;padding:9px 34px;border-bottom:1px solid #1d1815}
+.r>span{text-align:center;font:600 17px/1 var(--disp);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.r b{font:600 24px/1 var(--disp);font-variant-numeric:tabular-nums}
+.r b:last-child{text-align:right}
+.r .bar{display:flex;align-items:center;gap:12px}
+.r .bar:last-child{flex-direction:row-reverse}
+.r .bar i{display:block;height:10px;background:#4d463f;transform:skewX(-11deg)}
+.r .bar.win i{background:var(--gold)}
+.r .bar em{font:600 20px/1 var(--disp);font-style:normal;font-variant-numeric:tabular-nums}
+.r .bar:first-child{flex-direction:row-reverse}
+.r .bar:last-child{flex-direction:row}
+.tape .foot{margin-top:16px;font-size:15px;color:var(--mute)}
+@media (max-width:720px){.names{padding:22px 16px}.r{grid-template-columns:1fr 108px 1fr;padding:9px 12px;gap:8px}.r>span{font-size:14px}.r b{font-size:19px}}
+</style>
+<section class="tape" id="tape"><div class="wrap">
+  <h2 class="disp">Two ways to win a fight.</h2>
+  <p class="intro">The first playable build puts a long, sharp out-boxer in with a short, heavy-handed swarmer. Neither is scripted. They fight the way their numbers, their style and their corner tell them to.</p>
+  <div class="card">
+    <div class="names">
+      <div><p class="nick">“The Surgeon”</p><p class="nm">Marcus Vale</p><p class="style">Out-boxer, orthodox</p></div>
+      <p class="vs" aria-hidden="true">VS</p>
+      <div><p class="nick">“Furnace”</p><p class="nm">Teodor Brask</p><p class="style">Swarmer, orthodox</p></div>
+    </div>
+    <div class="rows" id="rows"></div>
+  </div>
+  <p class="foot">Both boxers are fictional, like everyone in the game. Each has 20 attributes; ten are shown. Numbers may change with balancing.</p>
+</div></section>
+
+<style>
+.plan{padding:110px 0;background:var(--ring);border-top:1px solid var(--line)}
+.plan .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:70px;align-items:start}
+.plan h2{font-size:clamp(42px,5.4vw,76px)}
+.plan p{margin-top:20px;color:#d9d2c3;max-width:30em}
+.plan dl{margin:0;border-top:1px solid var(--line)}
+.plan dl div{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
+.plan dt{grid-column:2;grid-row:1;font:700 italic 24px/1 var(--disp);text-transform:uppercase;color:var(--gold);text-align:center;min-width:210px}
+.plan dd{margin:0;color:#cfc7b8;font-size:16px}
+.plan dd:first-of-type{grid-column:1;grid-row:1;text-align:right}
+.plan dd:last-of-type{grid-column:3;grid-row:1}
+@media (max-width:900px){.plan .cols{grid-template-columns:1fr;gap:40px}}
+@media (max-width:520px){.plan dt{min-width:0;font-size:20px}.plan dd{font-size:14px}}
+</style>
+<section class="plan" id="plan"><div class="wrap cols">
+  <div>
+    <h2 class="disp">Nine things you can tell him. Whether he listens is another matter.</h2>
+    <p>A disciplined boxer who trusts you carries the plan into the ring. A wild one, three rounds deep and running on fumes, fights his own fight. Being hurt makes everyone forget the plan.</p>
+    <p>Earn his trust in the corner and the next instruction lands harder.</p>
+  </div>
+  <dl>
+    <div><dd>Patient</dd><dt>Aggression</dt><dd>Aggressive</dd></div>
+    <div><dd>Pick your shots</dd><dt>Punch volume</dt><dd>Stay busy</dd></div>
+    <div><dd>Body</dd><dt>Preferred target</dt><dd>Head</dd></div>
+    <div><dd>Inside</dd><dt>Fighting distance</dt><dd>Outside</dd></div>
+    <div><dd>Take risks</dd><dt>Defensive priority</dt><dd>Defence first</dd></div>
+    <div><dd>Lead off</dd><dt>Counterpunching</dt><dd>Counter</dd></div>
+    <div><dd>Empty the tank</dd><dt>Stamina</dt><dd>Save energy</dd></div>
+    <div><dd>Box for points</dd><dt>Knockout urgency</dt><dd>Go for the finish</dd></div>
+    <div><dd>Circle away</dd><dt>Ring positioning</dt><dd>Cut off the ring</dd></div>
+  </dl>
+</div></section>
+
+<style>
+.gym{padding:110px 0 100px;background:#000;border-top:1px solid var(--line)}
+.gym h2{font-size:clamp(46px,7vw,96px)}
+.gym .intro{max-width:36em;margin-top:20px;color:#d9d2c3}
+.gym ul{list-style:none;padding:0;margin:54px 0 0;display:grid;grid-template-columns:repeat(2,1fr);gap:0 70px}
+.gym li{padding:26px 0;border-top:1px solid var(--line)}
+.gym h3{font:700 italic 32px/1 var(--disp);text-transform:uppercase}
+.gym li p{margin-top:10px;color:#cfc7b8;max-width:30em}
+.gym .planned{margin-top:28px;font-size:15px;color:var(--mute)}
+@media (max-width:820px){.gym ul{grid-template-columns:1fr}}
+</style>
+<section class="gym" id="gym"><div class="wrap">
+  <h2 class="disp">Then build a gym around him.</h2>
+  <p class="intro">You start with a modest gym and a thin budget. What you do with it decides who walks through the door next.</p>
+  <ul>
+    <li><h3>The gym</h3><p>Scout prospects, negotiate contracts and fights, hire trainers, cutmen and scouts, chase sponsors, and watch the place change as the wins come.</p></li>
+    <li><h3>Training camp</h3><p>Bags, roadwork, sparring, pads, film study and rest. Push for more and you risk fatigue and injury before the fight even starts.</p></li>
+    <li><h3>Your own corner style</h3><p>Grow as a Cutman, a Tactician or a Motivator. Specialise, and no two managers work a fight the same way.</p></li>
+    <li><h3>A boxing world that keeps moving</h3><p>Seventeen weight divisions, about 2,000 fictional boxers, four sanctioning bodies, rival gyms, rankings, title fights and a Hall of Fame, all simulated whether you are watching or not.</p></li>
+    <li><h3>Careers that end</h3><p>Boxers develop, peak and decline. Cuts, wars and bad decisions follow them. Some retire and come back as trainers, scouts or rivals.</p></li>
+    <li><h3>Fight night on screen</h3><p>Entrances, tale of the tape, live punch stats, replays of the knockdowns and the wait for the scorecards.</p></li>
+  </ul>
+  <p class="planned">This section describes the planned full game. The first playable build is a single three-round exhibition with the corner.</p>
+</div></section>
+
+<style>
+.final{position:relative;padding:130px 0;text-align:center;overflow:hidden;isolation:isolate;border-top:1px solid var(--line)}
+.final>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 25%;z-index:-2;opacity:.42}
+.final::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,.35),#000 78%)}
+.final .logo{width:min(520px,86%);margin:0 auto}
+.final p{font-size:clamp(34px,5vw,64px);margin-top:26px}
+.final .btn{margin-top:36px}
+.footer{padding:34px 0 44px;border-top:1px solid var(--line);font-size:15px;color:var(--mute)}
+.footer .wrap{display:flex;flex-wrap:wrap;gap:16px 34px;align-items:center}
+.footer img{width:170px;mix-blend-mode:lighten;-webkit-mask-image:radial-gradient(ellipse at center,#000 52%,transparent 74%);mask-image:radial-gradient(ellipse at center,#000 52%,transparent 74%)}
+.footer p:last-child{margin-left:auto;max-width:34em;text-align:right}
+@media (max-width:760px){.footer p:last-child{margin-left:0;text-align:left}}
+</style>
+<section class="final">
+  <img src="img/key-art-900.webp" alt="" width="900" height="507" loading="lazy">
+  <div class="wrap">
+    <img class="logo" src="img/logo-700.webp" alt="Boxing Den" width="700" height="233" loading="lazy">
+    <p class="disp">Build your gym. Develop fighters. Create champions.</p>
+    <a class="btn" data-steam href="https://store.steampowered.com/"><span>Wishlist on Steam</span></a>
+  </div>
+</section>
+<footer class="footer"><div class="wrap">
+  <img src="img/tiny-mana.webp" alt="Tiny Mana Studios" width="360" height="96" loading="lazy">
+  <p>© 2026 Tiny Mana Studios</p>
+  <p>Boxing Den is a work of fiction. No real boxers, organisations or venues appear in it. Corner work in the game is an abstract game mechanic, not medical guidance.</p>
+</div></footer>
+
+<script>
+// Set this to the Steam store page when it exists; every wishlist button uses it.
+var STEAM = "https://store.steampowered.com/";
+document.querySelectorAll("[data-steam]").forEach(function (a) { a.href = STEAM; });
+
+// ---- Tale of the tape (values from data/fighters/*.json) ----
+(function () {
+  var facts = [["Age", "27", "29"], ["Height", "185 cm", "175 cm"], ["Reach", "191 cm", "175 cm"], ["Record", "14-1, 5 KO", "17-3-1, 12 KO"]];
+  var attrs = [["Punch power", 58, 80], ["Hand speed", 80, 68], ["Accuracy", 82, 66], ["Footwork", 84, 66], ["Defence", 79, 60],
+               ["Chin", 62, 82], ["Stamina", 76, 82], ["Ring intelligence", 83, 62], ["Discipline", 80, 54], ["Heart", 66, 88]];
+  var html = "";
+  facts.forEach(function (f) { html += '<div class="r"><b>' + f[1] + "</b><span>" + f[0] + "</span><b>" + f[2] + "</b></div>"; });
+  attrs.forEach(function (a) {
+    html += '<div class="r"><div class="bar' + (a[1] > a[2] ? " win" : "") + '"><i style="width:' + a[1] * 0.8 + '%"></i><em>' + a[1] + "</em></div><span>" + a[0] +
+            '</span><div class="bar' + (a[2] > a[1] ? " win" : "") + '"><i style="width:' + a[2] * 0.8 + '%"></i><em>' + a[2] + "</em></div></div>";
+  });
+  document.getElementById("rows").innerHTML = html;
+})();
+
+// ---- Playable corner. Numbers and formulas mirror data/balance.json and corner/corner_effects.gd ----
+(function () {
+  var Q = 0.6;                                  // corner.auto_assist_quality
+  var COST = { cut: 18, swell: 16, breathe: 12, water: 8, talk: 8 };   // corner.action_seconds
+  var CALM = { fire_up: [2, -2, -2], reassure: [3, 4, 2], technical: [5, 6, 4] };   // motivation.calm: confidence, composure, trust
+  var s;
+  var $ = function (id) { return document.getElementById(id); };
+  var acts = document.querySelectorAll(".act");
+
+  function reset() {
+    s = { clock: 60, cut: 78, bleed: 88, swell: 91, relief: 0, stamina: 48, staminaMax: 86, composure: 52, confidence: 55, trust: 61, done: {}, over: false };
+    $("verdict").className = "verdict";
+    $("talk").className = "talk";
+    draw();
+  }
+  function cutConcern() { return 0.5 * s.cut + 0.5 * s.bleed; }          // referee.doctor_cut_concern = 80
+  function swellEff() { return s.swell * (1 - s.relief); }               // referee.doctor_swelling = 90
+  function meter(id, value, bad) {
+    var el = $(id);
+    el.querySelector("i").style.width = Math.max(0, Math.min(100, value)) + "%";
+    el.querySelector("output").textContent = Math.round(value);
+    el.classList.toggle("bad", !!bad);
+  }
+  function line() {                                                       // corner/fighter_dialogue.gd, most urgent first
+    if (swellEff() >= 55) return "I can't see out of my right eye, coach.";
+    if (s.bleed >= 35) return "The blood's getting in my eye.";
+    if (s.stamina < 35) return "I've got nothing left.";
+    return "Am I winning this fight?";
+  }
+  function draw() {
+    $("secs").textContent = s.clock;
+    $("clock").classList.toggle("low", s.clock <= 12);
+    meter("m-cut", cutConcern(), cutConcern() >= 80);
+    meter("m-swell", swellEff(), swellEff() >= 90);
+    meter("m-stam", s.stamina, s.stamina < 35);
+    meter("m-comp", s.composure, false);
+    meter("m-trust", s.trust, false);
+    $("line").textContent = line();
+    acts.forEach(function (b) {
+      var k = b.dataset.act;
+      b.classList.toggle("done", !!s.done[k]);
+      b.disabled = s.over || !!s.done[k] || COST[k] > s.clock;
+    });
+    $("bell").disabled = s.over;
+  }
+  function spend(k) { s.clock -= COST[k]; s.done[k] = true; }
+
+  acts.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var k = b.dataset.act;
+      if (k === "talk") { $("talk").classList.toggle("open"); return; }
+      spend(k);
+      if (k === "cut") s.bleed *= 1 - 0.85 * Q;                           // corner.cut_max_reduction
+      if (k === "swell") s.relief = 0.6 * Q;                              // corner.swelling_max_relief
+      if (k === "breathe") { s.composure = Math.min(100, s.composure + 15 * Q); s.stamina = Math.min(s.staminaMax, s.stamina + 4 * Q); }
+      if (k === "water") s.stamina = Math.min(s.staminaMax, s.stamina + 6 * Q);
+      draw();
+    });
+  });
+  $("talk").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (s.over || s.done.talk || COST.talk > s.clock) return;
+      var e = CALM[b.dataset.say];
+      spend("talk");
+      s.confidence += e[0]; s.composure += e[1]; s.trust += e[2];
+      $("talk").className = "talk";
+      draw();
+    });
+  });
+  $("bell").addEventListener("click", function () {
+    s.over = true;
+    var v = $("verdict"), h = v.querySelector("h3"), p = v.querySelector("p");
+    if (cutConcern() >= 80) {
+      v.className = "verdict show stopped";
+      h.textContent = "The doctor stops it";
+      p.textContent = "One look at the cut and he waves it off. Vale loses by TKO with a round still to fight. The cut needed work.";
+    } else if (swellEff() >= 90) {
+      v.className = "verdict show stopped";
+      h.textContent = "The doctor stops it";
+      p.textContent = "The right eye is shut and he cannot see the left hook coming. Fight over. The eye needed ice.";
+    } else {
+      var skipped = [];
+      if (!s.done.breathe) skipped.push("he goes out short of breath and rattled");
+      if (!s.done.water) skipped.push("he got no water");
+      if (!s.done.talk) skipped.push("you never said a word to him");
+      var vision = Math.round(Math.max(swellEff() * 0.6, s.bleed * 0.4));
+      v.className = "verdict show";
+      h.textContent = "He answers the bell";
+      p.textContent = "Round three. His sight is still about " + vision + "% impaired, stamina " + Math.round(s.stamina) + ", composure " + Math.round(s.composure) +
+        ". " + (skipped.length ? "The price: " + skipped.join(", and ") + "." : "") + (s.clock > 0 ? " You left " + s.clock + " seconds unused." : "");
+    }
+    draw();
+  });
+  $("again").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

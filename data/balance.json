@@ -153,7 +153,8 @@
     "breathing_max_stamina": 4.0,
     "cpu_quality": 0.55,
     "auto_assist_quality": 0.6,
-    "action_seconds": {"cut": 14, "swelling": 12, "hydration": 6, "breathing": 10, "motivation": 6, "tactics": 0}
+    "_action_seconds_comment": "The five timed actions total 62 s against a 60 s break, so the player can never do everything.",
+    "action_seconds": {"cut": 18, "swelling": 16, "hydration": 8, "breathing": 12, "motivation": 8, "tactics": 0}
   },
 
   "motivation": {
