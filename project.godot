@@ -13,7 +13,13 @@ config_version=5
 config/name="BOXING DEN"
 config/description="Professional boxing management RPG and 3D sports simulation. Tiny Mana Studios."
 config/features=PackedStringArray("4.7", "Forward Plus")
+run/main_scene="res://ui/main_menu.tscn"
 config/icon="res://icon.svg"
+
+[autoload]
+
+Game="*res://core/game.gd"
+AudioEvents="*res://core/audio_events.gd"
 
 [display]
 
@@ -27,5 +33,7 @@ window/stretch/aspect="expand"
 3d/physics_engine="Jolt Physics"
 
 [rendering]
+
+anti_aliasing/quality/msaa_3d=2
 
 rendering_device/driver.windows="d3d12"

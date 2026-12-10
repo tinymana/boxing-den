@@ -16,27 +16,27 @@ Goal: watching two AI boxers fight is entertaining, and corner decisions measura
 - [x] Headless runner and automated tests — tests pass in Godot 4.7.2
 - [ ] Balance pass — first batch measured, first change made, not yet re-measured (see TEST_PLAN.md)
 
-### 1b. 3D fight
-- [ ] Ring, arena lighting
-- [ ] Two placeholder fighters (clearly placeholders, not production assets)
-- [ ] Punch, defence, hit-reaction, knockdown and get-up animation driven by sim events
-- [ ] Broadcast camera
-- [ ] HUD: timer, round, stamina, punch stats, unofficial card
+### 1b. 3D fight — written, not yet run
+- [ ] Ring and arena lighting from primitives (`presentation/ring_builder.gd`)
+- [ ] Two placeholder fighters, animated in code with IK (`presentation/fighter_rig.gd`). Placeholders, not production assets.
+- [ ] Punches, defence, hit reactions, clinch, knockdown and get-up driven by sim events
+- [ ] Broadcast cameras: wide, ringside, close-up on knockdowns
+- [ ] HUD: clock, round, stamina, punch counts, unofficial card, commentary text
 
-### 1c. Corner mode
-- [ ] First-person corner view, 60-second clock
-- [ ] Cut treatment minigame
-- [ ] Breathing minigame
-- [ ] Swelling and hydration minigames
-- [ ] Motivation choices
-- [ ] Tactics panel
-- [ ] Towel
-- [ ] Auto-assist
+### 1c. Corner mode — written, not yet run
+- [ ] First-person corner view, 60-second real-time clock
+- [ ] Cut, swelling, hydration and breathing minigames, each with auto-assist
+- [ ] Motivation choices, tactics panel (nine sliders), towel
+- [ ] Fighter dialogue and voice-event requests through `AudioEvents`
 
-### 1d. Flow
-- [ ] Main menu (only Exhibition Fight, Settings and Exit active)
-- [ ] Three-round exhibition
+### 1d. Flow — written, not yet run
+- [ ] Main menu (only Exhibition and Exit active; the rest greyed out)
+- [ ] Three-round exhibition, choose your corner
 - [ ] Results screen with scorecards and punch stats
+
+"Written, not yet run" means exactly that: the scripts parse, but nobody has seen them on screen yet.
+`tools/dev_agent.tscn` is a developer helper: while it is running in Godot it lets test runs and screenshots
+be started from files in `test_output/agent/`, so the editor does not have to be clicked for every run.
 
 ## Later milestones (order may change)
 

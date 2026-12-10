@@ -18,9 +18,9 @@ First playable milestone, in progress. See `docs/ROADMAP.md` for exactly what ex
 | Corner effects, CPU corner, fighter dialogue logic | Running, tested |
 | Batch runner and automated tests | Running (`tests/dev_report.tscn` in the editor) |
 | Launch website | First version in `website/` |
-| 3D ring, fighters, animation, broadcast camera | Not started |
-| Corner mode UI and minigames | Not started |
-| Menus and results screen | Not started |
+| 3D ring, placeholder fighters, animation, broadcast camera | Written, **not yet run** |
+| Corner mode UI and minigames | Written, **not yet run** |
+| Menus and results screen | Written, **not yet run** |
 
 ## Running the simulation without graphics
 
@@ -33,8 +33,11 @@ godot --headless -s tools/headless_sim.gd -- --fights 500 --seed 1 --rounds 3
 ## Layout
 
 ```
-sim/        fight simulation, AI, judges (no rendering, no UI)
-corner/     corner-work rules and fighter dialogue (logic only so far)
+sim/          fight simulation, AI, judges (no rendering, no UI)
+corner/       corner rules, fighter dialogue, corner screen and minigames
+presentation/ 3D fight: ring, placeholder fighters, cameras, HUD
+ui/           main menu, results, shared look
+core/         autoloads: game state, audio event bus
 data/       balance values, styles, fighters, dialogue (all tunable, nothing hardcoded)
 tools/      headless batch runner
 tests/      automated simulation tests

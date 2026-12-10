@@ -1,0 +1,14 @@
+{
+  "_comment": "Commentary text events. {a} = attacker surname, {d} = defender surname, {n} = number. Each id is also sent to the audio event bus for future voiced commentary.",
+  "round_start": ["Round {n}. Here we go.", "Round {n} is under way.", "Seconds out, round {n}."],
+  "big_shot": ["Big shot from {a}!", "{a} lands clean!", "That one snapped {d}'s head back.", "Flush from {a}."],
+  "counter": ["Beautiful counter by {a}.", "{d} missed and paid for it.", "{a} was waiting for that."],
+  "body": ["{a} digs to the body.", "That body shot took something out of {d}.", "{a} is investing downstairs."],
+  "hurt": ["{d} is hurt!", "{d}'s legs have gone!", "{a} has him in trouble!"],
+  "knockdown": ["Down goes {d}!", "{d} is on the canvas!", "{a} puts him down!"],
+  "getup": ["{d} beats the count.", "{d} is up. Can he hold on?"],
+  "cut": ["There's a cut on {d}.", "{d} is bleeding. The corner has work to do."],
+  "clinch": ["{a} ties him up.", "They're tangled up. The referee steps in."],
+  "evade": ["{d} makes him miss.", "Nothing but air for {a}."],
+  "round_end": ["That's the bell.", "End of the round.", "The bell saves the argument for another round."]
+}

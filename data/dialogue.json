@@ -1,17 +1,91 @@
 {
   "_comment": "Corner dialogue. Each line fires only when its condition is true in the simulation (see corner/fighter_dialogue.gd). 'voice_event' is the id handed to the audio event bus for future voiced lines.",
   "lines": [
-    {"id": "eye_left",    "priority": 90, "text": "I can't see out of my left eye, coach.",  "voice_event": "corner.eye_left"},
-    {"id": "eye_right",   "priority": 90, "text": "I can't see out of my right eye, coach.", "voice_event": "corner.eye_right"},
-    {"id": "cut_bad",     "priority": 85, "text": "The blood's getting in my eye.",          "voice_event": "corner.cut_bad"},
-    {"id": "gassed",      "priority": 80, "text": "I've got nothing left.",                  "voice_event": "corner.gassed"},
-    {"id": "body_hurt",   "priority": 70, "text": "He's killing me to the body.",            "voice_event": "corner.body_hurt"},
-    {"id": "was_down",    "priority": 75, "text": "I'm okay. I just got caught.",            "voice_event": "corner.was_down"},
-    {"id": "opp_tired",   "priority": 60, "text": "He's slowing down.",                      "voice_event": "corner.opp_tired"},
-    {"id": "opp_hurt",    "priority": 65, "text": "Let me finish him.",                      "voice_event": "corner.opp_hurt"},
-    {"id": "unsure",      "priority": 50, "text": "Am I winning this fight?",                "voice_event": "corner.unsure"},
-    {"id": "confident",   "priority": 40, "text": "I've got his timing. He can't touch me.", "voice_event": "corner.confident"},
-    {"id": "rattled",     "priority": 55, "text": "He hits harder than I thought.",          "voice_event": "corner.rattled"},
-    {"id": "fine",        "priority": 10, "text": "I feel good. What do you want me to do?", "voice_event": "corner.fine"}
-  ]
+    {
+      "id": "eye_left",
+      "priority": 90,
+      "text": "I can't see out of my left eye, coach.",
+      "voice_event": "corner.eye_left"
+    },
+    {
+      "id": "eye_right",
+      "priority": 90,
+      "text": "I can't see out of my right eye, coach.",
+      "voice_event": "corner.eye_right"
+    },
+    {
+      "id": "cut_bad",
+      "priority": 85,
+      "text": "The blood's getting in my eye.",
+      "voice_event": "corner.cut_bad"
+    },
+    {
+      "id": "gassed",
+      "priority": 80,
+      "text": "I've got nothing left.",
+      "voice_event": "corner.gassed"
+    },
+    {
+      "id": "body_hurt",
+      "priority": 70,
+      "text": "He's killing me to the body.",
+      "voice_event": "corner.body_hurt"
+    },
+    {
+      "id": "was_down",
+      "priority": 75,
+      "text": "I'm okay. I just got caught.",
+      "voice_event": "corner.was_down"
+    },
+    {
+      "id": "opp_tired",
+      "priority": 60,
+      "text": "He's slowing down.",
+      "voice_event": "corner.opp_tired"
+    },
+    {
+      "id": "opp_hurt",
+      "priority": 65,
+      "text": "Let me finish him.",
+      "voice_event": "corner.opp_hurt"
+    },
+    {
+      "id": "unsure",
+      "priority": 50,
+      "text": "Am I winning this fight?",
+      "voice_event": "corner.unsure"
+    },
+    {
+      "id": "confident",
+      "priority": 40,
+      "text": "I've got his timing. He can't touch me.",
+      "voice_event": "corner.confident"
+    },
+    {
+      "id": "rattled",
+      "priority": 55,
+      "text": "He hits harder than I thought.",
+      "voice_event": "corner.rattled"
+    },
+    {
+      "id": "fine",
+      "priority": 10,
+      "text": "I feel good. What do you want me to do?",
+      "voice_event": "corner.fine"
+    }
+  ],
+  "motivation": {
+    "fire_up": {
+      "text": "He's got nothing for you. Go and take it from him!",
+      "voice_event": "coach.fire_up"
+    },
+    "reassure": {
+      "text": "You're all right. Breathe. You're doing fine.",
+      "voice_event": "coach.reassure"
+    },
+    "technical": {
+      "text": "Listen to me. Stick to the plan and make him reset.",
+      "voice_event": "coach.technical"
+    }
+  }
 }
