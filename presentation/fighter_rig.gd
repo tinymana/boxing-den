@@ -149,7 +149,7 @@ var mode: Mode = Mode.STANCE
 
 ## Where the simulation says this boxer is, and what he is facing.
 var target_pos := Vector3.ZERO
-const BODY_ROOM := 0.42            # extra metres between the two when the simulation has them at close range
+const BODY_ROOM := 0.3            # extra metres between the two when the simulation has them at close range
 const CHEST_ROOM := 0.58          # nearest two chests may come (centre to centre), metres at model scale
 const HEAD_ROOM := 0.3
 var ring_limit := 2.55            # how far from the centre a body may stand (set from the ring)
@@ -157,6 +157,9 @@ var raise_arm := -1               # 0 left, 1 right: that arm goes straight up (
 var _raise := 0.0
 var _raise_side := 0
 var _wrist_world := Vector3.ZERO
+var _alive := 0.0
+var _step_in := 0.0
+@onready var _rhythm := randf() * TAU
 var _push := Vector3.ZERO         # collision correction, eased
 var face_point := Vector3(0, 0, 1)
 var hurt := false
@@ -623,8 +626,10 @@ func _process(delta: float) -> void:
 			# far enough apart that a leaning, punching body does not pass into the other.
 			var apart := target_pos - opponent.target_pos
 			var gap := apart.length()
+			# ...but a punch is thrown from in range: he steps in with it and back out after.
+			_step_in = move_toward(_step_in, 0.0 if _punch.is_empty() else 1.0, delta * 5.0)
 			if gap > 0.05 and gap < 1.9:
-				goal += apart / gap * 0.5 * BODY_ROOM * clampf((1.9 - gap) / 0.8, 0.0, 1.0)
+				goal += apart / gap * 0.5 * BODY_ROOM * clampf((1.9 - gap) / 0.8, 0.0, 1.0) * (1.0 - 1.6 * _step_in)
 		goal = Vector3(clampf(goal.x, -ring_limit, ring_limit), goal.y, clampf(goal.z, -ring_limit, ring_limit))       # bodies stay inside the ropes
 		_root = _root.lerp(goal, 1.0 - exp(-(6.0 if mode == Mode.CLINCH else 9.0) * delta))
 	if delta > 0.0:
@@ -684,7 +689,7 @@ func _place_model() -> void:
 	if _model == null:
 		return
 	var frame := _frame()
-	_model.transform = Transform3D(frame.basis * Basis.from_scale(Vector3(_k * _build, _k, _k * _build)), frame.origin + _push - Vector3(0, _seat_drop + _floor * _k, 0))
+	_model.transform = Transform3D(frame.basis * Basis.from_scale(Vector3(_k * _build, _k, _k * _build)), frame.origin + _push - Vector3(0, _seat_drop + _floor * _k + (0.5 + 0.5 * sin(_time * 9.5 + _rhythm)) * 0.014 * _k * _alive, 0))        # the light bounce on the balls of the feet
 
 
 func _play_base(clip: String, blend: float) -> void:
@@ -964,8 +969,12 @@ func _apply_tiredness() -> void:
 ## Leans the upper body with the hit-reaction spring, and wobbles when hurt.
 func _apply_sway() -> void:
 	var wobble := 1.0 if hurt else 0.0
-	var side_lean := _sway.x + sin(_time * 2.3) * 0.07 * wobble
-	var back_lean := _sway.z
+	# A boxer is never a statue: while he waits he rolls his shoulders and moves his head
+	# off the line, each man on his own rhythm.
+	var alive := 1.0 if mode == Mode.STANCE and _punch.is_empty() and _react_left <= 0.0 else 0.0
+	_alive = lerpf(_alive, alive, 0.08)
+	var side_lean := _sway.x + sin(_time * 2.3) * 0.07 * wobble + (sin(_time * 1.9 + _rhythm) * 0.045 + sin(_time * 3.1 + _rhythm * 2.0) * 0.02) * _alive
+	var back_lean := _sway.z + sin(_time * 1.3 + _rhythm * 1.7) * 0.025 * _alive
 	if absf(side_lean) < 0.002 and absf(back_lean) < 0.002 and absf(_sway.y) < 0.002:
 		return
 	var turn := Basis(Vector3(0, 0, 1), -side_lean * 0.9) * Basis(Vector3(1, 0, 0), -back_lean * 0.9)

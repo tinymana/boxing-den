@@ -240,9 +240,13 @@ func _process(delta: float) -> void:
 		var p := boxer.head_point()
 		p.y = 0.0
 		var gap := _pos - p
-		var keep := 0.5 if _between > 0.0 else (0.9 if breaking or park_at != null else ROOM - 1.0)
+		var keep := 0.5 if _between > 0.0 else 0.9       # a hard minimum only; his working distance comes from where he chooses to stand
 		if gap.length() < keep and gap.length() > 0.001 and counting_over < 0 and park_at == null:      # told where to stand: he stands there
 			_pos = p + gap.normalized() * keep
+
+	# Whatever happens, he is inside the ropes.
+	var inside := ring_half - 0.3
+	_pos = Vector3(clampf(_pos.x, -inside, inside), 0.0, clampf(_pos.z, -inside, inside))
 
 	var want := look - _pos
 	want.y = 0.0
