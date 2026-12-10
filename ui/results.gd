@@ -84,6 +84,27 @@ func _ready() -> void:
 		stats.add_child(mid)
 		stats.add_child(right)
 
+	# The doctor's report: what each boxer takes home, and how long he is suspended.
+	var medical: Array = result.get("medical", [])
+	if medical.size() == 2:
+		var reports := HBoxContainer.new()
+		reports.add_theme_constant_override("separation", 70)
+		column.add_child(reports)
+		for side in 2:
+			var report: Dictionary = medical[side]
+			var block := VBoxContainer.new()
+			block.add_theme_constant_override("separation", 2)
+			block.custom_minimum_size = Vector2(760, 0)
+			reports.add_child(block)
+			block.add_child(UIKit.label("MEDICAL: %s" % str(names[side]).to_upper(), 28, Color.WHITE, "display_light"))
+			var injuries: Array = report["injuries"]
+			if injuries.is_empty():
+				block.add_child(UIKit.label("Nothing beyond bumps and bruises.", 22, UIKit.CANVAS, "body"))
+			for item: Dictionary in injuries:
+				block.add_child(UIKit.label("%s  (%d days)" % [str(item["injury"]), int(item["days"])], 24, UIKit.GOLD_HI, "label"))
+				block.add_child(UIKit.label(str(item["detail"]), 19, UIKit.MUTE, "body"))
+			block.add_child(UIKit.label("Medical suspension: %d days" % int(report["suspension_days"]), 24, Color.WHITE, "label"))
+
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)

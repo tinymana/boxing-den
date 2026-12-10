@@ -17,7 +17,7 @@ func _ready() -> void:
 	backdrop.color = Color.BLACK
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
-	var art := _texture("res://assets/art/key_art_corner.png")
+	var art := _texture("res://assets/backgrounds/title_background.png")
 	if art != null:
 		var picture := TextureRect.new()
 		picture.texture = art
@@ -42,7 +42,17 @@ func _ready() -> void:
 	column.position = Vector2(110, 70)
 	column.add_theme_constant_override("separation", 6)
 	add_child(column)
-	column.add_child(UIKit.label("TINY MANA STUDIOS", 26, UIKit.CANVAS, "label"))
+	var studio := _texture("res://assets/art/tiny_mana_mark.png")
+	if studio != null:
+		var studio_mark := TextureRect.new()
+		studio_mark.texture = studio
+		studio_mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		studio_mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		studio_mark.custom_minimum_size = Vector2(300, 78)
+		studio_mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		column.add_child(studio_mark)
+	else:
+		column.add_child(UIKit.label("TINY MANA STUDIOS", 26, UIKit.CANVAS, "label"))
 	var logo := _texture("res://assets/art/logo_boxing_den.png")
 	if logo != null:
 		var mark := TextureRect.new()

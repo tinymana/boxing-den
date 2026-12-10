@@ -33,11 +33,13 @@ const REPLAY_AFTER := 1.5
 const REPLAY_SPEED := 0.4
 var _clock := 0.0
 const SCORECARD_SECONDS := 7.0    # how long the cards stay up after a round
-const INTRO_FIRST := 4.5          # close-up of the first boxer
-const INTRO_SECOND := 10.0
+const INTRO_TITLES := 3.8         # opening titles
+const INTRO_TAPE := 8.2           # matchup card until here, then the tale of the tape
+const INTRO_FIRST := 12.5          # close-up of the first boxer
+const INTRO_SECOND := 18.0
 const AISLE_START := Vector3(0, -1.17, -11.6)     # tunnel mouth
 const AISLE_END := Vector3(0, -1.17, -5.4)        # foot of the ring steps
-const INTRO_WALK := 15.5           # both leave their corners
+const INTRO_WALK := 23.5           # both leave their corners
 var _intro_time := 0.0
 var _crowd: ShaderMaterial
 var _sfx: SfxPlayer
@@ -138,7 +140,6 @@ func _ready() -> void:
 
 	_crowd = ring.get("crowd_material") as ShaderMaterial
 	_announcer = ring.get("announcer") as Node3D
-	hud.show_tale_of_the_tape(sim.fighters[0].profile, sim.fighters[1].profile, sim.total_rounds)
 	if Game.has_arg("skip-intro"):
 		_intro_time = INTRO_WALK - 0.001
 	else:
@@ -150,6 +151,7 @@ func _ready() -> void:
 		camera.cut_to(BroadcastCamera.Shot.HIGH, 99999.0)
 		_crowd_heat = 0.7
 		hud.comment("intro", "", "", 0, true)
+		hud.opening_titles(INTRO_TITLES)
 		referee.park_at = Vector3(0, 0, -1.2)
 
 
@@ -486,6 +488,10 @@ func _run_intro(delta: float) -> void:
 	_intro_time += delta
 	if Input.is_action_just_pressed("ui_accept"):
 		_intro_time = maxf(_intro_time, INTRO_WALK + 10.0)
+	if before < INTRO_TITLES and _intro_time >= INTRO_TITLES and _intro_time < INTRO_WALK:
+		hud.matchup_card(sim.fighters[0].profile, sim.fighters[1].profile, INTRO_TAPE - INTRO_TITLES)
+	if before < INTRO_TAPE and _intro_time >= INTRO_TAPE and _intro_time < INTRO_WALK:
+		hud.show_tale_of_the_tape(sim.fighters[0].profile, sim.fighters[1].profile, sim.total_rounds)
 	var offset := sim.cfg.f("fight", "start_offset", 1.3)
 	var marks: Array[Vector3] = [Vector3(-offset, 0, 0), Vector3(offset, 0, 0)]
 	for n in 2:
@@ -497,6 +503,7 @@ func _run_intro(delta: float) -> void:
 			rigs[n].visible = true
 			rigs[n].walk_on("entry_1", 0.1, 1.6, 1.25)
 			hud.announce("ring_intro_first" if n == 0 else "ring_intro_second", _name_values(n))
+			hud.lower_third(sim.fighters[n].profile, Color("#1b3a8c") if n == 0 else UIKit.BLOOD, until - at - 0.4)
 			_crowd_heat = 1.0
 		if _intro_time >= at and _intro_time < until and _intro_time < INTRO_WALK:
 			var along := clampf((_intro_time - at) / (until - at - 0.3), 0.0, 1.0)
@@ -551,6 +558,7 @@ func _start_replay(next: State) -> void:
 		rig.show_replay(_replay_at)
 	referee.show_replay(_replay_at)
 	hud.replay_tag(true)
+	hud.wipe()
 	hud.comment("replay", "", "", 0, true)
 	if not _dev_camera:
 		camera.director = false
@@ -562,6 +570,7 @@ func _end_replay() -> void:
 		rig.end_replay()
 	referee.end_replay()
 	hud.replay_tag(false)
+	hud.wipe()
 	if not _dev_camera:
 		camera.director = true
 		camera.cut_to(BroadcastCamera.Shot.MAIN)

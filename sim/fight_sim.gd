@@ -674,6 +674,11 @@ func _finish(winner: int, method: String, detail: String) -> void:
 		"knockdowns_suffered": [fighters[0].knockdowns_total, fighters[1].knockdowns_total],
 		"checksum": checksum,
 	}
+	var stopped := method.contains("KO")
+	result["medical"] = [
+		Medical.report(fighters[0], stopped and winner == 1, seed_value),
+		Medical.report(fighters[1], stopped and winner == 0, seed_value),
+	]
 	_emit({"type": "fight_end", "winner": winner, "method": method, "detail": detail})
 	result["checksum"] = checksum
 

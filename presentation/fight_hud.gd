@@ -58,7 +58,7 @@ func _ready() -> void:
 	_camera_tag.offset_left = 40.0
 	_camera_tag.offset_top = 34.0
 	_root.add_child(_camera_tag)
-	_replay_tag = UIKit.label("REPLAY", 44, UIKit.GOLD_HI, "label")
+	_replay_tag = UIKit.label("REPLAY", 70, UIKit.GOLD_HI, "metal")
 	_replay_tag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_replay_tag.offset_left = -260.0
 	_replay_tag.offset_top = 96.0
@@ -113,7 +113,7 @@ func _ready() -> void:
 	_commentary.add_theme_constant_override("shadow_outline_size", 8)
 	_root.add_child(_commentary)
 
-	_banner = UIKit.label("", 150, Color.WHITE, "display")
+	_banner = UIKit.label("", 150, Color.WHITE, "metal")
 	_banner.set_anchors_preset(Control.PRESET_CENTER)
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -168,6 +168,133 @@ func update_from(sim: FightSim, speed: float) -> void:
 ## Shows which camera the player has taken; empty when the director has it.
 func camera_tag(text: String) -> void:
 	_camera_tag.text = text if text == "" else text + "   (0: DIRECTOR)"
+
+
+# --- Broadcast presentation package ------------------------------------------------
+
+## Opening titles: black, the studio mark, the game's logo slamming in, "FIGHT NIGHT".
+func opening_titles(seconds: float) -> void:
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(layer)
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(black)
+	var stack := VBoxContainer.new()
+	stack.set_anchors_preset(Control.PRESET_CENTER)
+	stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	stack.grow_vertical = Control.GROW_DIRECTION_BOTH
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation", 10)
+	layer.add_child(stack)
+	var presents := _picture("res://assets/art/tiny_mana_mark.png", Vector2(420, 110))
+	stack.add_child(presents)
+	var small := UIKit.label("PRESENTS", 26, UIKit.GOLD, "label")
+	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(small)
+	var logo := _picture("res://assets/art/logo_boxing_den.png", Vector2(1100, 367))
+	stack.add_child(logo)
+	var night := UIKit.label("FIGHT NIGHT", 120, Color.WHITE, "metal")
+	night.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(night)
+	logo.modulate.a = 0.0
+	night.modulate.a = 0.0
+	logo.pivot_offset = Vector2(550, 183)
+	logo.scale = Vector2(1.7, 1.7)
+	var tween := create_tween()
+	tween.tween_interval(0.5)
+	tween.tween_property(logo, "modulate:a", 1.0, 0.18)
+	tween.parallel().tween_property(logo, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(night, "modulate:a", 1.0, 0.25)
+	tween.parallel().tween_property(black, "color:a", 0.55, 1.2)
+	tween.tween_interval(maxf(seconds - 2.9, 0.2))
+	tween.tween_property(layer, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(layer.queue_free)
+	wipe(seconds - 0.35)
+
+
+## The matchup card: each boxer slides in from his side with his record, "VS" between.
+func matchup_card(a: FighterProfile, b: FighterProfile, seconds: float) -> void:
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(layer)
+	var tween := create_tween()
+	for side in 2:
+		var who := a if side == 0 else b
+		var panel := UIKit.panel(Color(0.03, 0.02, 0.02, 0.9), UIKit.BLOOD if side == 1 else Color("#1b3a8c"), 3, 34)
+		panel.custom_minimum_size = Vector2(760, 0)
+		panel.position = Vector2(-800 if side == 0 else 1960, 330)
+		layer.add_child(panel)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		panel.add_child(box)
+		var align := HORIZONTAL_ALIGNMENT_LEFT if side == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+		for row: Array in [[who.first_name.to_upper(), 40, Color.WHITE, "label"], [who.last_name.to_upper(), 130, Color.WHITE, "metal"], ["\"%s\"" % who.nickname, 34, UIKit.GOLD_HI, "display_light"],
+				["%d-%d-%d   %d KO" % [int(who.record.get("wins", 0)), int(who.record.get("losses", 0)), int(who.record.get("draws", 0)), int(who.record.get("kos", 0))], 44, Color.WHITE, "label"],
+				["%s   %d cm   reach %d cm" % [who.style.capitalize().replace("_", "-"), int(who.height_cm), int(who.reach_cm)], 26, UIKit.MUTE, "label"]]:
+			var line := UIKit.label(str(row[0]), int(row[1]), row[2], str(row[3]))
+			line.horizontal_alignment = align
+			box.add_child(line)
+		tween.parallel().tween_property(panel, "position:x", 110.0 if side == 0 else 1050.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var versus := UIKit.label("VS", 170, Color.WHITE, "metal")
+	versus.position = Vector2(868, 420)
+	versus.modulate.a = 0.0
+	layer.add_child(versus)
+	tween.tween_property(versus, "modulate:a", 1.0, 0.2)
+	tween.tween_interval(maxf(seconds - 1.2, 0.2))
+	tween.tween_property(layer, "modulate:a", 0.0, 0.35)
+	tween.tween_callback(layer.queue_free)
+
+
+## Name strap in the lower third of the screen, for a boxer's walk to the ring.
+func lower_third(who: FighterProfile, corner: Color, seconds: float) -> void:
+	var strap := UIKit.panel(Color(0.03, 0.02, 0.02, 0.92), corner, 3, 22)
+	strap.position = Vector2(-900, 700)
+	strap.custom_minimum_size = Vector2(780, 0)
+	_root.add_child(strap)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	strap.add_child(box)
+	box.add_child(UIKit.label(who.display_name().to_upper(), 84, Color.WHITE, "metal"))
+	box.add_child(UIKit.label("\"%s\"    %d-%d-%d, %d KO    %s" % [who.nickname, int(who.record.get("wins", 0)), int(who.record.get("losses", 0)), int(who.record.get("draws", 0)), int(who.record.get("kos", 0)), who.nationality.replace("Fictional — ", "")], 28, UIKit.GOLD_HI, "label"))
+	var tween := create_tween()
+	tween.tween_property(strap, "position:x", 60.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(maxf(seconds - 0.9, 0.2))
+	tween.tween_property(strap, "position:x", -900.0, 0.35)
+	tween.tween_callback(strap.queue_free)
+
+
+## A gold bar sweeping across the screen: the cut in and out of replays and titles.
+func wipe(delay: float = 0.0) -> void:
+	var bar := ColorRect.new()
+	bar.color = UIKit.GOLD_HI
+	bar.size = Vector2(520, 1700)
+	bar.rotation = 0.35
+	bar.position = Vector2(-900, -300)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(bar)
+	var dark := ColorRect.new()
+	dark.color = Color(0.05, 0.03, 0.02)
+	dark.size = Vector2(160, 1700)
+	dark.position = Vector2(-170, 0)
+	bar.add_child(dark)
+	var tween := create_tween()
+	tween.tween_interval(maxf(delay, 0.0))
+	tween.tween_property(bar, "position:x", 2500.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(bar.queue_free)
+
+
+func _picture(path: String, size: Vector2) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = size
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return picture
 
 
 func replay_tag(show_it: bool) -> void:

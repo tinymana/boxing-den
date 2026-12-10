@@ -40,6 +40,14 @@ func _test_generated_boxers() -> void:
 			in_range = in_range and int(value) >= 35 and int(value) <= 96
 	_check(in_range, "generated boxers have 20 attributes between 35 and 96")
 	_check(names.size() >= 34, "generated boxers are varied", "(%d different names of 40)" % names.size())
+	var diamonds := 0
+	var gifted := true
+	for n in 1000:
+		var made := FighterGenerator.make(5000 + n)
+		if str(made["rarity"]) == "diamond":
+			diamonds += 1
+			gifted = gifted and int(made["potential"]) >= 90 and int((made["attributes"] as Dictionary)[str(made["gift"])]) >= 88
+	_check(diamonds >= 15 and diamonds <= 70 and gifted, "diamonds in the rough are rare and have one elite gift", "(%d in 1000)" % diamonds)
 	var result := FightSetup.create("gen:7", "gen:8", 5, 3).run_to_end()
 	_check(result.has("winner") and str(result["method"]) != "", "two generated boxers can fight to a result", "(%s)" % str(result["method"]))
 

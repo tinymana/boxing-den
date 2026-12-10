@@ -133,3 +133,16 @@ Today only skin tone, trunks and glove colour vary.
   a steward; ring announcer model in the ring for introductions and the result. These supplied people are
   static (not rigged), so they do not move. The T-pose tuxedo man is not used for that reason.
 - Tests: 27 checks (4 new for the generator).
+
+## Presentation package, metal lettering, rarity, medical (10 Dec 2026, fourth pass)
+
+- Opening package before every fight: studio mark and logo titles ("FIGHT NIGHT"), matchup card, tale of the
+  tape, walk-ons with lower-third name straps, gold wipe in and out of replays.
+- `tools/build_metal_font.py` turns the supplied glyph artwork into a bitmap font (`boxing_den_metal.fnt`):
+  A-Z, 0-9 and common punctuation, headings only; digits 5-9 shifted from red to gold for consistency.
+- Title screen uses the supplied clean background and the official studio mark.
+- Generator rarity: about 4% of generated boxers are "diamonds in the rough" (raw, short record, one elite gift,
+  potential 90+), 14% prospects. `potential`, `rarity`, `gift` are in the generated data for the career mode.
+- `sim/medical.gd`: doctor's report after each fight (concussion lay-offs, stitches, orbital, ribs, broken hand)
+  with a medical suspension in days, shown on the results screen. Game model, not medical guidance.
+- Tests: 28 checks.

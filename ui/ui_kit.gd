@@ -16,6 +16,7 @@ const MUTE := Color("#9a9188")
 
 const FONT_PATHS := {
 	"display": "res://assets/fonts/barlow-condensed-latin-800-italic.woff2",
+	"metal": "res://assets/fonts/boxing_den_metal.fnt",
 	"display_light": "res://assets/fonts/barlow-condensed-latin-700-italic.woff2",
 	"label": "res://assets/fonts/barlow-condensed-latin-600-normal.woff2",
 	"body": "res://assets/fonts/barlow-latin-500-normal.woff2",
@@ -32,6 +33,11 @@ static func font(kind: String) -> Font:
 	var loaded: Font = null
 	if path != "" and ResourceLoader.exists(path):
 		loaded = load(path) as Font
+		if kind == "metal" and loaded is FontFile:
+			# A bitmap font drawn at one size: let it scale, and fall back to the normal
+			# display face for anything it has no glyph for (lowercase, odd symbols).
+			(loaded as FontFile).fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
+			(loaded as FontFile).fallbacks = [font("display")]
 	if loaded == null:
 		loaded = ThemeDB.fallback_font
 	_fonts[kind] = loaded
