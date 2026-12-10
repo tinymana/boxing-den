@@ -32,6 +32,31 @@ uniform vec3 boot_color : source_color = vec3(0.05);
 uniform vec3 brightness = vec3(0.1);      // painted brightness of each part, linear
 uniform vec3 skin_tint = vec3(1.0);
 uniform float sweat = 0.0;
+// Injuries (tools/build_damage_maps.py). damage_tex: R bruise, G cut and blood, B scar,
+// A scrape, each a growth map (bright = shows when mild, dim = only when severe).
+// region_tex says which place a texel belongs to, so every place has its own severity.
+uniform sampler2D damage_tex : filter_linear;
+uniform sampler2D damage_tex_b : filter_linear;      // the same marks turned, shrunk and shifted,
+uniform sampler2D damage_tex_c : filter_linear;      // so no two fights mark a face alike
+uniform int bruise_variant[10];  // which of the three each place uses tonight
+uniform int wound_variant[7];
+uniform int scar_variant[7];     // fixed for the boxer's whole career
+uniform sampler2D region_tex : filter_nearest;
+uniform bool use_damage = false;
+uniform float bruise[10];        // severity 0..3 per bruise place (index 0 unused)
+uniform float wound[7];          // severity 0..3 per wound place
+uniform float blood[7];          // 0..1: how wet the wound is right now
+uniform float scar[7];           // 0..3, permanent
+float shown(float g, float severity) {
+	// g 0.72+ appears when mild, about 0.4 when moderate, about 0.07 only when severe
+	float need = max(0.0, 0.72 - g) / 0.33;
+	return smoothstep(0.0, 0.9, severity - need) * smoothstep(0.03, 0.14, g);
+}
+float spread(float g, float severity) {
+	// soft marks: a threshold sinks through the blob as severity rises
+	float low = mix(0.62, -0.12, clamp(severity / 3.0, 0.0, 1.0));
+	return smoothstep(low, low + 0.45, g) * clamp(severity * 2.0, 0.0, 1.0);
+}
 void fragment() {
 	vec3 base = texture(albedo_tex, UV).rgb;
 	vec4 mask = texture(kit_mask, UV);
@@ -43,11 +68,55 @@ void fragment() {
 	c = mix(c, trunks_color * shade.r, mask.r);
 	c = mix(c, glove_color * shade.g, mask.g);
 	c = mix(c, boot_color * shade.b, mask.b);
+	float rough = mix(0.78, mix(0.62, 0.22, sweat), mask.a);
+	float height = 0.0;
+	if (use_damage) {
+		vec4 d0 = texture(damage_tex, UV);
+		vec4 d1 = texture(damage_tex_b, UV);
+		vec4 d2 = texture(damage_tex_c, UV);
+		vec3 ids = texture(region_tex, UV).rgb * (255.0 / 20.0);
+		int bi = int(ids.r + 0.5); int wi = int(ids.g + 0.5); int si = int(ids.b + 0.5);
+		int bv = bruise_variant[bi]; int wv = wound_variant[wi]; int sv = scar_variant[si];
+		vec4 dmg = vec4(bv == 0 ? d0.r : (bv == 1 ? d1.r : d2.r), wv == 0 ? d0.g : (wv == 1 ? d1.g : d2.g),
+			sv == 0 ? d0.b : (sv == 1 ? d1.b : d2.b), wv == 0 ? d0.a : (wv == 1 ? d1.a : d2.a));
+		float skin_here = mask.a;
+		// Bruise: a tint multiplied into the skin, so it reads on any tone: yellow and
+		// red when fresh and mild, deep purple-black when severe.
+		float b_sev = bruise[bi];
+		float b = spread(dmg.r, b_sev) * skin_here;
+		float deep = clamp((b_sev - 0.4) / 2.4, 0.0, 1.0) * (0.75 + 0.25 * dmg.r);
+		vec3 tint = mix(vec3(0.9, 0.62, 0.6), vec3(0.3, 0.16, 0.34), deep);
+		c *= mix(vec3(1.0), tint, clamp(b * 1.15, 0.0, 1.0));
+		height += b * 0.25;
+		// Scar: paler, tighter, shinier skin. It never heals.
+		float s = shown(dmg.b, scar[si]) * skin_here;
+		c = mix(c, c * 1.22 + vec3(0.07, 0.035, 0.035), s * 0.8);
+		rough = mix(rough, 0.35, s * 0.6);
+		height += s * 0.6;
+		// Scrape: raw, reddened skin.
+		float a = spread(dmg.a, wound[wi]) * skin_here;
+		c = mix(c, vec3(0.42, 0.06, 0.05), a * 0.4);
+		// Cut: the wound stays once it has opened; how far it spreads and how wet it is
+		// follow the bleeding, which is what the corner can stop.
+		float wet = blood[wi];
+		float w = shown(dmg.g, wound[wi] * mix(0.45, 1.0, wet)) * skin_here;
+		c = mix(c, mix(vec3(0.16, 0.03, 0.03), vec3(0.42, 0.005, 0.01), wet), w * 0.95);
+		rough = mix(rough, mix(0.7, 0.12, wet), w);
+		height -= w * 0.5;
+	}
 	ALBEDO = c;
 	// Sweat: skin goes from matte to wet.
-	ROUGHNESS = mix(0.78, mix(0.62, 0.22, sweat), mask.a);
+	ROUGHNESS = rough;
 	SPECULAR = mix(0.4, mix(0.5, 0.85, sweat), mask.a);
 	CLEARCOAT = mask.a * sweat * 0.8;          // the film of water over the skin
+	if (use_damage && !use_normal) {
+		// Raised bruises and scars, sunken cuts: bend the light from the height alone.
+		vec3 px = dFdx(VERTEX); vec3 py = dFdy(VERTEX);
+		vec3 r1 = cross(py, NORMAL); vec3 r2 = cross(NORMAL, px);
+		float det = dot(px, r1);
+		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+		NORMAL = normalize(abs(det) * NORMAL - 0.004 * grad);
+	}
 	CLEARCOAT_ROUGHNESS = 0.1;
 	if (use_normal) { NORMAL_MAP = texture(normal_tex, UV).rgb; }
 }
@@ -146,8 +215,7 @@ static var _shared_clips: AnimationLibrary
 
 var _rest_g: Dictionary = {}
 var _head_anchor: Node3D
-var _decals: Array = []
-static var _decal_textures: Dictionary = {}
+var injuries: Dictionary = {}
 
 
 func setup(fighter: FighterProfile) -> void:
@@ -230,11 +298,18 @@ func setup(fighter: FighterProfile) -> void:
 		var wanted := Color(str(look.get("skin", body.get("skin", "#b98562")))).srgb_to_linear()
 		var have := Color(str(body.get("skin", "#b98562"))).srgb_to_linear()
 		_skin_material.set_shader_parameter("skin_tint", Vector3(clampf(wanted.r / maxf(have.r, 0.02), 0.35, 1.6), clampf(wanted.g / maxf(have.g, 0.02), 0.35, 1.6), clampf(wanted.b / maxf(have.b, 0.02), 0.35, 1.6)))
+		if body.has("damage_map"):
+			var map_path := str(body["damage_map"])
+			_skin_material.set_shader_parameter("damage_tex", load(map_path))
+			_skin_material.set_shader_parameter("damage_tex_b", load(map_path.replace("_damage.png", "_damage_b.png")))
+			_skin_material.set_shader_parameter("damage_tex_c", load(map_path.replace("_damage.png", "_damage_c.png")))
+			set_injury_look(0, hash(fighter.id))
+			_skin_material.set_shader_parameter("region_tex", load(str(body["damage_regions"])))
+			_skin_material.set_shader_parameter("use_damage", true)
 		_mesh.material_override = _skin_material
 
 	_head_anchor = Node3D.new()
 	add_child(_head_anchor)
-	_build_decals()
 	_drip = _droplets(10, 0.7)
 	_drip.position = Vector3(0, (_eyes[0] as Vector3).y - 0.11 * _model_height / MODEL_HEIGHT, (_eyes[0] as Vector3).z - 0.02)
 	_drip.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -247,7 +322,6 @@ func setup(fighter: FighterProfile) -> void:
 	modifier.rig = self
 	_skel.add_child(modifier)
 	_play_base(str(_map.get("idle", "")), 0.0)
-	_apply_damage_visuals()
 
 
 ## The clip library of the first body, with everything that would force that
@@ -468,7 +542,6 @@ func set_condition(cut_values: Array, bleed_values: Array, swelling_values: Arra
 		_skin_material.set_shader_parameter("sweat", clampf(0.15 + _sweat * 1.1, 0.0, 1.0))
 	if _drip != null:
 		_drip.emitting = _sweat > 0.6 and mode != Mode.SEATED
-	_apply_damage_visuals()
 
 
 ## Shows the recorded pose at `time` instead of the live one. Returns false when nothing was recorded.
@@ -887,77 +960,57 @@ static func _ik(origin: Vector3, target: Vector3, upper: float, lower: float, po
 	return [origin + dir * along + bend * height, origin + dir * dist]
 
 
-# --- Facial damage -------------------------------------------------------------
+# --- Injuries -----------------------------------------------------------------
 
-static func _decal_texture(kind: String) -> ImageTexture:
-	if _decal_textures.has(kind):
-		return _decal_textures[kind]
-	var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	for y in 64:
-		for x in 64:
-			var u := (float(x) + 0.5) / 32.0 - 1.0
-			var v := (float(y) + 0.5) / 32.0 - 1.0
-			var alpha := 0.0
-			var color := Color(0.45, 0.02, 0.02)
-			match kind:
-				"bruise":
-					alpha = pow(clampf(1.0 - sqrt(u * u + v * v), 0.0, 1.0), 1.4) * 0.85
-					color = Color(0.3, 0.07, 0.2)
-				"cut":
-					var band := absf(v + u * 0.3)
-					alpha = clampf(1.0 - band / 0.16, 0.0, 1.0) * clampf((0.85 - absf(u)) * 6.0, 0.0, 1.0)
-					color = Color(0.4, 0.01, 0.01)
-				"blood":
-					var width := 0.2 + 0.1 * sin(v * 5.0)
-					alpha = clampf(1.0 - absf(u + 0.12 * sin(v * 3.0)) / width, 0.0, 1.0) * clampf((1.0 - v) * 1.5, 0.0, 1.0)
-					color = Color(0.5, 0.02, 0.02)
-			image.set_pixel(x, y, Color(color.r, color.g, color.b, alpha))
-	var texture := ImageTexture.create_from_image(image)
-	_decal_textures[kind] = texture
-	return texture
+## Which version of each mark this boxer gets: `fight_seed` picks tonight's bruises and
+## cuts, `career_seed` fixes where his scars sit for good.
+func set_injury_look(fight_seed: int, career_seed: int) -> void:
+	if _skin_material == null:
+		return
+	var tonight := RandomNumberGenerator.new()
+	tonight.seed = fight_seed * 7919 + 13
+	var career := RandomNumberGenerator.new()
+	career.seed = career_seed
+	var bruises := PackedInt32Array()
+	var wounds := PackedInt32Array()
+	var scars := PackedInt32Array()
+	for place in 10:
+		bruises.append(tonight.randi() % 3)
+	for place in 7:
+		wounds.append(tonight.randi() % 3)
+		scars.append(career.randi() % 3)
+	_skin_material.set_shader_parameter("bruise_variant", bruises)
+	_skin_material.set_shader_parameter("wound_variant", wounds)
+	_skin_material.set_shader_parameter("scar_variant", scars)
 
 
-func _build_decals() -> void:
-	# Positions are in the model's own space (metres at model height), on the face.
-	for side in 2:
-		var sx := 1.0 if side == 0 else -1.0
-		var group := {}
-		var eye: Vector3 = _eyes[side]
-		var unit := _model_height / MODEL_HEIGHT
-		var specs := [
-			["bruise", eye, Vector3(0.075, 0.1, 0.065) * unit],
-			["cut", eye + Vector3(sx * 0.003, 0.029, 0.0) * unit, Vector3(0.05, 0.1, 0.022) * unit],
-			["blood", eye + Vector3(sx * 0.009, -0.023, 0.0) * unit, Vector3(0.024, 0.1, 0.1) * unit],
-		]
-		for spec: Array in specs:
-			var decal := Decal.new()
-			decal.texture_albedo = _decal_texture(str(spec[0]))
-			decal.position = spec[1]
-			decal.size = spec[2]
-			decal.rotation_degrees = Vector3(90, 0, 0)
-			decal.visible = false
-			_head_anchor.add_child(decal)
-			group[spec[0]] = decal
-		_decals.append(group)
-
-
-func _apply_damage_visuals() -> void:
+## view = InjuryRecord.view_of(...) (bruise, wound, blood, swell per place);
+## scars = {place: 0..3}, the permanent ones he walked in with.
+func set_injuries(view: Dictionary, scars: Dictionary) -> void:
+	injuries = view
 	if _mesh == null:
 		return
-	for side in 2:
-		var swell_amount := clampf(float(swelling[side]) / 100.0, 0.0, 1.0)
-		var shape := _mesh.find_blend_shape_by_name("swell_L" if side == 0 else "swell_R")
+	var swell: Dictionary = view.get("swell", {})
+	for shape_name: String in ["swell_L", "swell_R", "swell_cheek_L", "swell_cheek_R", "swell_nose", "swell_lip"]:
+		var place := shape_name.trim_prefix("swell_")
+		if place == "L" or place == "R":
+			place = "eye_" + place
+		var shape := _mesh.find_blend_shape_by_name(shape_name)
 		if shape >= 0:
-			_mesh.set_blend_shape_value(shape, swell_amount)
-		if side < _decals.size():
-			var group: Dictionary = _decals[side]
-			_set_decal(group["bruise"], clampf(swell_amount * 1.3, 0.0, 1.0))
-			_set_decal(group["cut"], clampf(float(cut[side]) / 40.0, 0.0, 1.0))
-			_set_decal(group["blood"], clampf(float(bleed[side]) / 70.0, 0.0, 1.0))
-
-
-func _set_decal(node: Variant, amount: float) -> void:
-	var decal := node as Decal
-	decal.visible = amount > 0.06
-	decal.albedo_mix = amount
-	decal.modulate = Color(1, 1, 1, amount)
+			_mesh.set_blend_shape_value(shape, clampf(float(swell.get(place, 0.0)), 0.0, 1.0))
+	if _skin_material == null:
+		return
+	var bruise := PackedFloat32Array([0.0])
+	for place: String in InjuryRecord.BRUISE_PLACES:
+		bruise.append(float((view.get("bruise", {}) as Dictionary).get(place, 0.0)))
+	var wound := PackedFloat32Array([0.0])
+	var blood := PackedFloat32Array([0.0])
+	var scar := PackedFloat32Array([0.0])
+	for place: String in InjuryRecord.WOUND_PLACES:
+		wound.append(float((view.get("wound", {}) as Dictionary).get(place, 0.0)))
+		blood.append(float((view.get("blood", {}) as Dictionary).get(place, 0.0)))
+		scar.append(float(scars.get(place, 0.0)))
+	_skin_material.set_shader_parameter("bruise", bruise)
+	_skin_material.set_shader_parameter("wound", wound)
+	_skin_material.set_shader_parameter("blood", blood)
+	_skin_material.set_shader_parameter("scar", scar)

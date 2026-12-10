@@ -24,7 +24,31 @@
    "gloves": 0.075,
    "boots": 0.047
   },
-  "skin": "#c0917a"
+  "skin": "#c0917a",
+  "face": {
+   "swell_cheek_L": [
+    0.0478,
+    -0.0538,
+    1.6259
+   ],
+   "swell_cheek_R": [
+    -0.0478,
+    -0.0545,
+    1.6259
+   ],
+   "swell_nose": [
+    0.0,
+    -0.0908,
+    1.6374
+   ],
+   "swell_lip": [
+    0.0,
+    -0.0798,
+    1.5924
+   ]
+  },
+  "damage_map": "res://assets/models/boxer_asian_damage.png",
+  "damage_regions": "res://assets/models/boxer_asian_regions.png"
  },
  "black": {
   "path": "res://assets/models/boxer_black.glb",
@@ -51,7 +75,31 @@
    "gloves": 0.153,
    "boots": 0.146
   },
-  "skin": "#80553b"
+  "skin": "#80553b",
+  "face": {
+   "swell_cheek_L": [
+    0.0492,
+    -0.0653,
+    1.6708
+   ],
+   "swell_cheek_R": [
+    -0.0492,
+    -0.0653,
+    1.6708
+   ],
+   "swell_nose": [
+    0.0,
+    -0.0886,
+    1.6826
+   ],
+   "swell_lip": [
+    0.0,
+    -0.0841,
+    1.6364
+   ]
+  },
+  "damage_map": "res://assets/models/boxer_black_damage.png",
+  "damage_regions": "res://assets/models/boxer_black_regions.png"
  },
  "latino": {
   "path": "res://assets/models/boxer_latino.glb",
@@ -78,7 +126,31 @@
    "gloves": 0.16,
    "boots": 0.141
   },
-  "skin": "#b37e60"
+  "skin": "#b37e60",
+  "face": {
+   "swell_cheek_L": [
+    0.048,
+    -0.0786,
+    1.6254
+   ],
+   "swell_cheek_R": [
+    -0.048,
+    -0.0834,
+    1.6254
+   ],
+   "swell_nose": [
+    0.0,
+    -0.1057,
+    1.6369
+   ],
+   "swell_lip": [
+    0.0,
+    -0.0981,
+    1.5918
+   ]
+  },
+  "damage_map": "res://assets/models/boxer_latino_damage.png",
+  "damage_regions": "res://assets/models/boxer_latino_regions.png"
  },
  "white": {
   "path": "res://assets/models/boxer_white.glb",
@@ -105,6 +177,30 @@
    "gloves": 0.186,
    "boots": 0.178
   },
-  "skin": "#be927b"
+  "skin": "#be927b",
+  "face": {
+   "swell_cheek_L": [
+    0.0492,
+    -0.0605,
+    1.6709
+   ],
+   "swell_cheek_R": [
+    -0.0492,
+    -0.0647,
+    1.6709
+   ],
+   "swell_nose": [
+    0.0,
+    -0.0912,
+    1.6827
+   ],
+   "swell_lip": [
+    0.0,
+    -0.0798,
+    1.6364
+   ]
+  },
+  "damage_map": "res://assets/models/boxer_white_damage.png",
+  "damage_regions": "res://assets/models/boxer_white_regions.png"
  }
 }

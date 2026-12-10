@@ -285,7 +285,7 @@ def build(tag, path, clips, person=False):
         cz = top - 0.132 * s; cx = 0.042 * s * sx
         near = [v.co.y for v in mesh.data.vertices if abs(v.co.x - cx) < 0.03 * s and abs(v.co.z - cz) < 0.03 * s]
         c = Vector((cx, min(near), cz)); eyes[name] = tuple(round(x, 4) for x in c)
-        key = mesh.shape_key_add(name=name)
+        key = mesh.shape_key_add(name=name, from_mix=False)
         for v in mesh.data.vertices:
             co = v.co
             dist = (Vector((co.x, co.y * 0.6, co.z)) - Vector((c.x, c.y * 0.6, c.z))).length
@@ -295,17 +295,33 @@ def build(tag, path, clips, person=False):
                 off.z += (c.z - co.z) * 0.55 * w
                 key.data[v.index].co = co + off
 
+    # ---- more swelling shapes: each cheekbone, the nose, the mouth. Geometry, not paint.
+    face = {}
+    eye_z = top - 0.132 * s
+    for name, cx, dz, push, radius in (("swell_cheek_L", 0.05, -0.05, 0.013, 0.026), ("swell_cheek_R", -0.05, -0.05, 0.013, 0.026),
+                                       ("swell_nose", 0.0, -0.038, 0.008, 0.02), ("swell_lip", 0.0, -0.085, 0.011, 0.024)):
+        cx *= s; cz = eye_z + dz * s
+        near = [v.co.y for v in mesh.data.vertices if abs(v.co.x - cx) < 0.025 * s and abs(v.co.z - cz) < 0.025 * s and v.co.y < 0]
+        if not near: continue
+        c = Vector((cx, min(near), cz)); face[name] = tuple(round(x, 4) for x in c)
+        key = mesh.shape_key_add(name=name, from_mix=False)
+        for v in mesh.data.vertices:
+            co = v.co
+            dist = (Vector((co.x, co.y * 0.6, co.z)) - Vector((c.x, c.y * 0.6, c.z))).length
+            if dist < radius * 2.2 * s and co.y < c.y + 0.06 * s:
+                key.data[v.index].co = co + v.normal * push * s * math.exp(-(dist / (radius * s)) ** 2)
+
     for im in bpy.data.images:
         if im.size[0] > 1024: im.scale(1024, 1024)
     out = "%s/assets/models/%s.glb" % (REPO, ("people/" + tag) if person else (tag if clips else "boxer_" + tag))
     if clips: add_clips(arm, clips)
     bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True); mesh.select_set(True); bpy.context.view_layer.objects.active = arm
-    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_yup=True, export_skins=True, export_morph=True,
+    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_yup=True, export_skins=True, export_morph=True, export_try_sparse_sk=False,
         export_animations=bool(clips), export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_frame_step=1, export_optimize_animation_size=True,
         export_def_bones=False, export_image_format='JPEG', export_apply=False)
     info = people if person else ({} if clips else report)
     info[tag] = {"path": "res://assets/models/%s.glb" % (("people/" + tag) if person else ("boxer_" + tag)), "height": round(top - zmin, 3), "floor": round(zmin, 4),
-                   "hips_height": round(new["Hips"].z, 3), "reach": round(abs(new["LeftHand"].x), 3), "eyes": eyes, "tris": len(mesh.data.polygons)}
+                   "hips_height": round(new["Hips"].z, 3), "reach": round(abs(new["LeftHand"].x), 3), "eyes": eyes, "face": face, "tris": len(mesh.data.polygons)}
     print("BUILT", tag, info[tag], "unweighted", unweighted, "T error", round(worst, 5), "bytes", os.path.getsize(out))
 
 jobs = []

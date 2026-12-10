@@ -29,6 +29,12 @@ var cut := [0.0, 0.0]              # permanent severity, [left, right]
 var bleed := [0.0, 0.0]            # active bleeding, treatable
 var swelling := [0.0, 0.0]         # permanent for the fight
 var swelling_relief := [0.0, 0.0]  # temporary corner relief, 0..1
+## Where the punishment has landed, 0..100 per place. It only goes up during a fight:
+## this is the accumulated damage the boxer wears (bruising, abrasion, a marked-up body).
+## It does not change how the fight plays out; cuts and eye swelling above still do that.
+var marks := {"eye_L": 0.0, "eye_R": 0.0, "cheek_L": 0.0, "cheek_R": 0.0, "nose": 0.0, "lip": 0.0, "ribs_L": 0.0, "ribs_R": 0.0, "chest": 0.0}
+## Blood from the nose and mouth, 0..100. Like a cut's bleeding, the corner can stem it.
+var face_blood := {"nose": 0.0, "lip": 0.0}
 var confidence := 60.0
 var composure := 60.0
 var trust := 60.0
@@ -139,6 +145,27 @@ func move_speed() -> float:
 	if action == "punch":
 		speed *= cfg.f("movement", "punching_speed_factor", 0.3)
 	return speed
+
+
+## Records where a landed punch struck. `side` is the side of the receiver it landed on
+## (0 = his left). Uses no random numbers, so it cannot alter a fight.
+func mark_hit(is_body: bool, arc: String, side: int, damage: float) -> void:
+	var where := "L" if side == 0 else "R"
+	var shares := {}
+	if is_body:
+		shares = {"ribs_" + where: 0.85, "chest": 0.15} if arc == "hook" else {"chest": 0.7, "ribs_" + where: 0.3}
+	elif arc == "hook":
+		shares = {"cheek_" + where: 0.6, "eye_" + where: 0.4}
+	elif arc == "uppercut":
+		shares = {"lip": 0.55, "nose": 0.3, "cheek_" + where: 0.15}
+	else:
+		shares = {"nose": 0.4, "eye_" + where: 0.3, "lip": 0.2, "cheek_" + where: 0.1}
+	for place: String in shares:
+		marks[place] = minf(100.0, float(marks[place]) + damage * float(shares[place]) * cfg.f("damage", "mark_scale", 1.0))
+	for place: String in face_blood:
+		# Once the nose or mouth has taken enough, every further shot there draws blood.
+		if shares.has(place) and float(marks[place]) > cfg.f("damage", "face_blood_from", 30.0):
+			face_blood[place] = minf(100.0, float(face_blood[place]) + damage * float(shares[place]) * 3.0)
 
 
 func effective_swelling(side: int) -> float:

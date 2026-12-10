@@ -170,3 +170,12 @@ Today only skin tone, trunks and glove colour vary.
   the inside of the crowd barrier, on the commentary table, and as LED strips round the top of the stands.
   Never stretched: each board is as wide as its artwork needs.
 - Tests: 30 checks.
+
+## Pass 7: injuries (first version)
+- Sim tracks where punches land (eyes, cheeks, nose, lip, ribs, chest; left and right apart). No extra random numbers, so fights replay the same.
+- Each body has baked injury maps in its own UV layout (`tools/build_damage_maps.py`, art in `assets/damage/source`), three variants per place (turned, shrunk, shifted) so marks differ fight to fight. One shader draws bruises, cuts, blood, scrapes and scars on any skin tone; six swelling blend shapes.
+- Corner: treating a cut dries the blood but the cut stays; ice eases swelling.
+- Career: `user://boxer_history.json` keeps each boxer's marks; they heal between fights (taken as 56 days apart until career mode sets dates) and bad cuts scar for good. Generated veterans start with scars.
+- `--reduced-injuries` shows no blood (no menu switch yet).
+- Check with `tests/damage_view.tscn` (`--bodies=`, `--levels=`, `--dry`, `--scars`, `--vary`).
+- Not done: marks are low resolution up close (1024 px body textures) and look painted rather than photographic; height sheets are not used as normal maps; body bruises not checked in a render; nothing seen in motion.

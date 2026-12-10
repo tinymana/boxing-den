@@ -54,6 +54,10 @@ var _after_replay := State.FIGHT
 const BLOOD_SPURT := "res://addons/blood_vfx/effects/stab_spurt.tscn"
 
 
+var _arriving: Array = []       # per boxer: unhealed marks from earlier fights
+var _scars: Array = []          # per boxer: permanent scars
+var _recorded := false
+
 func _ready() -> void:
 	_player = Game.player_index
 	if Game.fight_seed == 0:
@@ -72,6 +76,13 @@ func _ready() -> void:
 		var rig := FighterRig.new()
 		add_child(rig)
 		rig.setup(sim.fighters[n].profile)
+		rig.set_injury_look(Game.fight_seed * 2 + n, hash(str(Game.fighter_ids[n])))
+		var past := BoxerHistory.arriving(str(Game.fighter_ids[n]))
+		_arriving.append(past)
+		var scars: Dictionary = (sim.fighters[n].profile.appearance.get("scars", {}) as Dictionary).duplicate()
+		for place: String in (past.get("scars", {}) as Dictionary):
+			scars[place] = maxi(int(scars.get(place, 0)), int(past["scars"][place]))
+		_scars.append(scars)
 		rigs.append(rig)
 	rigs[0].opponent = rigs[1]
 	rigs[1].opponent = rigs[0]
@@ -197,6 +208,7 @@ func _process(delta: float) -> void:
 				hud.hide_scorecard()
 				_enter_corner()
 		State.CORNER:
+			_push_conditions()          # the cutman's work shows as he does it
 			if Game.auto_corner:
 				_timer -= delta
 				if _timer <= 0.0:
@@ -205,6 +217,7 @@ func _process(delta: float) -> void:
 			_timer -= delta
 			if _timer <= 0.0 or Input.is_action_just_pressed("ui_accept"):
 				Game.last_result = sim.result
+				_record_injuries()
 				Game.goto(RESULTS_SCENE)
 	if Game.has_arg("footstats") and Engine.get_process_frames() % 300 == 0:
 		for rig in rigs:
@@ -426,10 +439,20 @@ func _push_conditions() -> void:
 	for n in 2:
 		var f := sim.fighters[n]
 		if Game.has_arg("damage"):
-			# Developer check: show a badly marked-up, exhausted boxer.
-			rigs[n].set_condition([40.0, 0.0], [70.0, 0.0], [20.0, 95.0], 0.95)
+			# Developer check: every place at one severity (--damage=1..3, default 3; --dry = bleeding stopped).
+			var level := clampf(float(Game.arg("damage")) if str(Game.arg("damage")).is_valid_float() else 3.0, 0.0, 3.0)
+			var all := {"bruise": {}, "wound": {}, "blood": {}, "swell": {}}
+			for place: String in InjuryRecord.BRUISE_PLACES:
+				all["bruise"][place] = level
+				all["swell"][place] = level / 3.0
+			for place: String in InjuryRecord.WOUND_PLACES:
+				all["wound"][place] = level
+				all["blood"][place] = 0.0 if Game.has_arg("dry") else 1.0
+			rigs[n].set_condition(f.cut, f.bleed, [0.0, 0.0], 0.95 if level >= 3.0 else 0.3)
+			rigs[n].set_injuries(all, {"brow_L": 3, "cheek_R": 3, "nose": 2, "lip": 2} if Game.has_arg("scars") else {})
 			continue
 		rigs[n].set_condition(f.cut, f.bleed, [f.effective_swelling(0), f.effective_swelling(1)], 1.0 - f.stam_frac())
+		rigs[n].set_injuries(InjuryRecord.combined(InjuryRecord.view_of(f), _arriving[n], Game.has_arg("reduced-injuries")), _scars[n])
 
 
 # --- Corner -------------------------------------------------------------------
@@ -596,6 +619,16 @@ func _end_replay() -> void:
 	if state == State.FINISH:
 		state = State.FIGHT      # let _finish_fight run its normal course
 		_finish_fight()
+
+
+## Tonight's marks go into each boxer's history: they heal before his next fight, and
+## the worst cuts scar. Generated boxers keep theirs under their seed id.
+func _record_injuries() -> void:
+	if _recorded or Game.has_arg("damage") or not sim.result.has("wear"):
+		return
+	_recorded = true
+	for n in 2:
+		BoxerHistory.record(str(Game.fighter_ids[n]), sim.result["wear"][n], Game.fight_seed + n)
 
 
 func _finish_fight() -> void:

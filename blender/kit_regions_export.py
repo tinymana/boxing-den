@@ -22,6 +22,9 @@ for tag in sys.argv[sys.argv.index("--") + 1:]:
         reg = max(set(regs), key=regs.count)
         rows.append([reg] + [c for l in tri.loops for c in uv[l].uv])
     np.save("/home/claude/in4/%s_tris.npy" % tag, np.array(rows, dtype=np.float32))
+    # for the damage maps: where each triangle corner is on the body, and which way it faces
+    shape = np.array([[list(me.vertices[v].co) + list(me.vertices[v].normal) for v in tri.vertices] for tri in me.loop_triangles], dtype=np.float32)
+    np.save("/home/claude/in4/%s_shape.npy" % tag, shape)
     img = max((i for i in bpy.data.images if i.size[0] > 0 and len(i.pixels) > 0), key=lambda i: 0 if "ormal" in i.name else 1)
     # the base colour image is the one wired to Base Color
     for mat in bpy.data.materials:

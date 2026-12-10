@@ -83,7 +83,7 @@ static func make(seed_value: int) -> Dictionary:
 		"style": style,
 		"personality": "fiery" if rng.randf() < 0.5 else "calm",
 		"record": {"wins": wins, "losses": fights - wins - draws, "draws": draws, "kos": int(roundf(float(wins) * clampf((power - 35.0) / 70.0, 0.15, 0.9)))},
-		"appearance": {"model": body_id, "skin": "#" + tone.to_html(false), "trunks": trunks, "gloves": gloves, "boots": boots, "build": snappedf(rng.randf_range(0.94, 1.08), 0.01)},
+		"appearance": {"model": body_id, "skin": "#" + tone.to_html(false), "trunks": trunks, "gloves": gloves, "boots": boots, "build": snappedf(rng.randf_range(0.94, 1.08), 0.01), "scars": InjuryRecord.veteran_scars(fights, seed_value)},
 		"attributes": attributes,
 		# For the career mode: how good he can become (0-100) and how rare he is. `gift` is
 		# the one attribute a diamond already has at an elite level.

@@ -22,6 +22,7 @@ func run() -> bool:
 	_test_corner_work_can_save_a_fight()
 	_test_towel()
 	_test_dialogue_matches_state()
+	_test_injuries()
 	_test_generated_boxers()
 	_log("%d passed, %d failed" % [passed, failed])
 	return failed == 0
@@ -269,3 +270,31 @@ func _test_dialogue_matches_state() -> void:
 	_check(ids.has("eye_left") and ids.has("gassed") and not ids.has("eye_right"), "corner dialogue reflects the boxer's real condition")
 	var lines := FighterDialogue.lines(me, opp, 2)
 	_check(lines.size() == 2 and str(lines[0]["id"]) == "eye_left", "the most urgent line comes first")
+
+
+func _test_injuries() -> void:
+	var sim := FightSetup.create("vale", "brask", 11, 3)
+	var f := sim.fighters[0]
+	for hit in 12:
+		f.mark_hit(false, "hook", 0, 9.0)
+	var view := InjuryRecord.view_of(f)
+	_check(float(view["bruise"]["cheek_L"]) > 1.0 and float(view["bruise"]["cheek_R"]) == 0.0 and float(view["bruise"]["ribs_L"]) == 0.0,
+		"hooks to the left of the head mark the left cheek and nowhere else", "(left %.1f)" % float(view["bruise"]["cheek_L"]))
+	f.cut[1] = 30.0
+	f.bleed[1] = 60.0
+	var before := InjuryRecord.view_of(f)
+	CornerEffects.treat_cut(f, 1, 1.0, sim.cfg)
+	var after := InjuryRecord.view_of(f)
+	_check(float(after["blood"]["brow_R"]) < float(before["blood"]["brow_R"]) and float(after["wound"]["brow_R"]) == float(before["wound"]["brow_R"]),
+		"the cutman stops the blood but the cut is still there", "(blood %.2f -> %.2f, cut %.1f)" % [float(before["blood"]["brow_R"]), float(after["blood"]["brow_R"]), float(after["wound"]["brow_R"])])
+	var history := InjuryRecord.after_fight({}, InjuryRecord.wear_of(f), 5)
+	_check(int(history["scars"].get("brow_R", 0)) >= 1, "a severe cut leaves a scar")
+	var month := InjuryRecord.heal(history, 28.0)
+	var year := InjuryRecord.heal(history, 365.0)
+	_check(float(month["bruise"]["cheek_L"]) < float(history["bruise"]["cheek_L"]) and float(year["bruise"]["cheek_L"]) == 0.0 and float(year["wound"]["brow_R"]) == 0.0,
+		"bruises and cuts heal with time")
+	_check(int(year["scars"].get("brow_R", 0)) == int(history["scars"]["brow_R"]), "scars never heal")
+	var shown := InjuryRecord.combined(InjuryRecord.view_of(sim.fighters[1]), month)
+	_check(float(shown["wound"]["brow_R"]) > 0.0 and float(shown["blood"]["brow_R"]) == 0.0, "an old cut carried into the next fight is closed and dry")
+	var mild := InjuryRecord.combined(after, {}, true)
+	_check(float(mild["wound"]["brow_R"]) <= 1.0 and float(mild["blood"]["brow_R"]) == 0.0, "the reduced setting shows no blood")

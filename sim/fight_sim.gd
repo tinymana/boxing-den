@@ -380,6 +380,7 @@ func _resolve_punch(a: FighterState, d: FighterState) -> void:
 		d.body_damage = minf(100.0, d.body_damage + damage * cfg.f("damage", "body_damage_scale") * (1.4 - 0.8 * d.profile.attr("body_durability")))
 		d.stamina = maxf(0.0, d.stamina - damage * cfg.f("damage", "body_stamina_drain"))
 		d.stamina_max = maxf(35.0, d.stamina_max - damage * cfg.f("damage", "body_stamina_max_drain"))
+		d.mark_hit(true, str(punch.get("arc", "straight")), side, damage)
 		if is_power and d.body_damage >= cfg.f("knockdown", "body_kd_damage") and rng.randf() < cfg.f("knockdown", "body_kd_chance") * quality:
 			impact = 99.0  # A body shot that folds him.
 	else:
@@ -388,6 +389,7 @@ func _resolve_punch(a: FighterState, d: FighterState) -> void:
 		d.head_damage = minf(100.0, d.head_damage + damage * cfg.f("damage", "head_damage_scale") * (1.3 - 0.6 * d.profile.attr("chin")))
 		d.swelling[side] = minf(100.0, float(d.swelling[side]) + damage * cfg.f("damage", "swelling_scale"))
 		ev["cut"] = _maybe_cut(d, side, quality, is_power)
+		d.mark_hit(false, str(punch.get("arc", "straight")), side, damage)
 
 	if d.is_hurt():
 		d.unanswered += 1
@@ -675,6 +677,7 @@ func _finish(winner: int, method: String, detail: String) -> void:
 		"checksum": checksum,
 	}
 	var stopped := method.contains("KO")
+	result["wear"] = [InjuryRecord.wear_of(fighters[0]), InjuryRecord.wear_of(fighters[1])]
 	result["medical"] = [
 		Medical.report(fighters[0], stopped and winner == 1, seed_value),
 		Medical.report(fighters[1], stopped and winner == 0, seed_value),

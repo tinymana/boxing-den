@@ -25,6 +25,9 @@ static func treat_cut(f: FighterState, side: int, quality: float, cfg: SimConfig
 	var before := float(f.bleed[side])
 	var reduction := clampf(cfg.f("corner", "cut_max_reduction", 0.85) * clampf(quality, 0.0, 1.0) * skill, 0.0, 0.95)
 	f.bleed[side] = before * (1.0 - reduction)
+	# The same swabs and pressure stem a bloody nose or lip. The damage underneath stays.
+	for place: String in f.face_blood:
+		f.face_blood[place] = float(f.face_blood[place]) * (1.0 - reduction * 0.9)
 	return {"bleed_before": before, "bleed_after": float(f.bleed[side])}
 
 
