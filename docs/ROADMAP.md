@@ -146,3 +146,17 @@ Today only skin tone, trunks and glove colour vary.
 - `sim/medical.gd`: doctor's report after each fight (concussion lay-offs, stitches, orbital, ribs, broken hand)
   with a medical suspension in days, shown on the results screen. Game model, not medical guidance.
 - Tests: 28 checks.
+
+## People (10 Dec 2026, fifth pass)
+
+- `blender/build_boxers.py` can now rig an unrigged T-pose person automatically ("person:<id>=file"): joints
+  estimated from body proportions, weights by distance to bone. 22 supplied people rigged this way
+  (`assets/models/people`, `data/people_models.json`). Rough at close range; fine across the ring.
+- `presentation/person_rig.gd`: idle, walk, cheer, hold a round card overhead. Sitting is not usable yet.
+- `presentation/ringside_people.gd`: three ring-card girls (one walks a lap with the next round's card during
+  the corner break), a three-person entourage walking each boxer down the aisle and standing below his corner,
+  officials, security, a standing front row that cheers, four photographers with flashes on knockdowns and at
+  the finish, camera crews on platforms. Photographers and camera crews are posed models and do not move.
+- Crowd audio: supplied stadium recordings used for the crowd bed (looped), roars and a chant; kept out of the
+  public repo with the blood add-on.
+- 28 of the 42 "audience - entourage" models are not processed yet.

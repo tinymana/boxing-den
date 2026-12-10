@@ -44,6 +44,7 @@ var _intro_time := 0.0
 var _crowd: ShaderMaterial
 var _sfx: SfxPlayer
 var _announcer: Node3D
+var people: RingsidePeople
 var _crowd_heat := 0.0            # 0..1, how worked up the house is
 var _knock_time := -1.0           # when the knockdown waiting to be replayed happened
 var _replay_due := false
@@ -140,6 +141,10 @@ func _ready() -> void:
 
 	_crowd = ring.get("crowd_material") as ShaderMaterial
 	_announcer = ring.get("announcer") as Node3D
+	if not Game.has_arg("nopeople"):
+		people = RingsidePeople.new()
+		add_child(people)
+		people.setup()
 	if Game.has_arg("skip-intro"):
 		_intro_time = INTRO_WALK - 0.001
 	else:
@@ -164,6 +169,8 @@ func _process(delta: float) -> void:
 		_crowd.set_shader_parameter("excite", clampf(_crowd_heat, 0.0, 1.0))
 	if _sfx != null:
 		_sfx.crowd_level = _crowd_heat
+	if people != null:
+		people.excite(_crowd_heat)
 	for rig in rigs:
 		rig.clock = _clock
 		rig.recording = state == State.FIGHT
@@ -330,6 +337,8 @@ func _handle_events() -> void:
 				var who := int(ev["fighter"])
 				_knock_time = _clock
 				_crowd_heat = 1.2
+				if people != null:
+					people.flash(4.0)
 				rigs[who].knock_down()
 				referee.counting_over = who
 				_slow_motion = 1.3
@@ -428,6 +437,8 @@ func _push_conditions() -> void:
 func _enter_corner() -> void:
 	state = State.CORNER
 	_push_conditions()
+	if people != null:
+		people.round_card(sim.round_number + 1)
 	referee.visible = false
 	referee.counting_over = -1
 	referee.breaking = false
@@ -454,6 +465,8 @@ func _on_corner_finished(towel: bool) -> void:
 		if f.index != _player or Game.auto_corner:
 			CornerEffects.cpu_corner(f, sim.fighters[1 - f.index], sim.cfg)
 	referee.visible = true
+	if people != null:
+		people.clear_card()
 	for n in 2:
 		_stools[n].visible = false
 		rigs[n].stand()
@@ -502,6 +515,8 @@ func _run_intro(delta: float) -> void:
 			hud.hide_tale_of_the_tape()
 			rigs[n].visible = true
 			rigs[n].walk_on("entry_1", 0.1, 1.6, 1.25)
+			if people != null:
+				people.walk_out(n, AISLE_START, AISLE_END, until - at - 0.3)
 			hud.announce("ring_intro_first" if n == 0 else "ring_intro_second", _name_values(n))
 			hud.lower_third(sim.fighters[n].profile, Color("#1b3a8c") if n == 0 else UIKit.BLOOD, until - at - 0.4)
 			_crowd_heat = 1.0
@@ -515,6 +530,8 @@ func _run_intro(delta: float) -> void:
 			# He is in his corner by the time the cameras come back to the ring.
 			rigs[n].snap_to(_stool_spots[n] * 0.9, Vector3.ZERO)
 			rigs[n].perform("warming_up")
+			if people != null:
+				people.settle(n, _stool_spots[n])
 	if before < INTRO_WALK and _intro_time >= INTRO_WALK:
 		hud.hide_tale_of_the_tape()
 		hud.banner("SECONDS OUT", 1.6)
@@ -589,6 +606,9 @@ func _finish_fight() -> void:
 		if state == State.REPLAY:
 			return
 	state = State.FINISH
+	if people != null:
+		people.flash(8.0)
+		people.clear_card()
 	_crowd_heat = 1.6
 	_timer = 12.0
 	hud.set_hud_visible(true)

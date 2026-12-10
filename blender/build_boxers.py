@@ -71,12 +71,86 @@ def add_clips(arm, clips):
     bpy.context.scene.render.fps = 30
     bpy.context.scene.frame_set(0)
 
-def build(tag, path, clips):
+def auto_rig(mesh):
+    """For an unrigged person standing in a T- or A-pose: estimates the joints from the
+    shape of the body and paints skin weights by distance to each bone. Rough next to a
+    hand-made rig, good enough for people seen across a ring."""
+    import numpy as np
+    V = np.array([tuple(mesh.matrix_world @ v.co) for v in mesh.data.vertices])
+    V[:, 2] -= V[:, 2].min()
+    H = V[:, 2].max()
+    def mid_y(z0, z1, xmax=0.08):
+        pick = V[(V[:, 2] > z0 * H) & (V[:, 2] < z1 * H) & (np.abs(V[:, 0]) < xmax * H)]
+        return float(np.median(pick[:, 1])) if len(pick) else 0.0
+    J = {}
+    for name, z in (("Hips", 0.535), ("Spine", 0.585), ("Spine1", 0.645), ("Spine2", 0.71), ("Neck", 0.84), ("Head", 0.875)):
+        J[name] = Vector((0.0, mid_y(z - 0.02, z + 0.02), z * H))
+    torso = V[(np.abs(V[:, 2] - 0.66 * H) < 0.02 * H)]
+    half = float(np.percentile(np.abs(torso[:, 0]), 90)) if len(torso) else 0.1 * H
+    shoulder_x = min(max(half * 1.02, 0.075 * H), 0.115 * H)
+    for side, sx in (("Left", 1.0), ("Right", -1.0)):
+        far = V[V[:, 0] * sx > 0.92 * (V[:, 0] * sx).max()]
+        tip = Vector(far.mean(axis=0))
+        arm = Vector((sx * shoulder_x, J["Spine2"].y, 0.795 * H))
+        J[side+"Shoulder"] = Vector((sx * 0.035 * H, J["Spine2"].y, 0.80 * H))
+        J[side+"Arm"] = arm
+        J[side+"ForeArm"] = arm + (tip - arm) * 0.42
+        J[side+"Hand"] = arm + (tip - arm) * 0.80
+        J[side+"HandEnd"] = tip
+        def leg_x(z0, z1, lo, hi):
+            pick = V[(V[:, 2] > z0 * H) & (V[:, 2] < z1 * H) & (V[:, 0] * sx > 0.005)]
+            x = float(np.median(np.abs(pick[:, 0]))) if len(pick) else 0.05 * H
+            y = float(np.median(pick[:, 1])) if len(pick) else 0.0
+            return min(max(x, lo * H), hi * H), y
+        kx, ky = leg_x(0.25, 0.30, 0.03, 0.08)
+        ax, ay = leg_x(0.05, 0.10, 0.03, 0.09)
+        foot = V[(V[:, 2] < 0.05 * H) & (V[:, 0] * sx > 0.005)]
+        front = float(foot[:, 1].min()) if len(foot) else ay - 0.1 * H
+        J[side+"UpLeg"] = Vector((sx * 0.05 * H, J["Hips"].y, 0.505 * H))
+        J[side+"Leg"] = Vector((sx * kx, ky, 0.275 * H))
+        J[side+"Foot"] = Vector((sx * ax, ay + 0.01 * H, 0.055 * H))
+        J[side+"ToeBase"] = Vector((sx * ax, front + 0.035 * H, 0.012 * H))
+    # bone segments for weighting
+    segs = [("Hips", J["Hips"] - Vector((0, 0, 0.04 * H)), J["Spine"]), ("Spine", J["Spine"], J["Spine1"]), ("Spine1", J["Spine1"], J["Spine2"]),
+            ("Spine2", J["Spine2"], J["Neck"] - Vector((0, 0, 0.03 * H))), ("Neck", J["Neck"], J["Head"]), ("Head", J["Head"], Vector((0, J["Head"].y, H)))]
+    for side in ("Left", "Right"):
+        segs += [(side+"Arm", J[side+"Arm"], J[side+"ForeArm"]), (side+"ForeArm", J[side+"ForeArm"], J[side+"Hand"]), (side+"Hand", J[side+"Hand"], J[side+"HandEnd"]),
+                 (side+"UpLeg", J[side+"UpLeg"], J[side+"Leg"]), (side+"Leg", J[side+"Leg"], J[side+"Foot"]), (side+"Foot", J[side+"Foot"], J[side+"ToeBase"])]
+    A = np.array([tuple(a) for _, a, _ in segs]); B = np.array([tuple(b) for _, _, b in segs])
+    AB = B - A; L2 = (AB ** 2).sum(axis=1)
+    t = np.clip(((V[:, None, :] - A[None]) * AB[None]).sum(axis=2) / L2[None], 0, 1)
+    D = np.linalg.norm(V[:, None, :] - (A[None] + t[..., None] * AB[None]), axis=2)
+    names = [n for n, _, _ in segs]
+    is_arm = np.array([("Arm" in n or "Hand" in n) for n in names]); is_leg = np.array([("Leg" in n or "Foot" in n) for n in names])
+    is_left = np.array([n.startswith("Left") for n in names]); is_right = np.array([n.startswith("Right") for n in names])
+    big = 1e3
+    # out along an arm: only that arm (and the upper chest where it joins)
+    arm_zone = (np.abs(V[:, 0]) > shoulder_x * 1.05) & (V[:, 2] > 0.6 * H)
+    upper = np.array([n in ("Spine2",) for n in names])
+    D = np.where(arm_zone[:, None] & ~(is_arm | upper)[None], big, D)
+    D = np.where(~arm_zone[:, None] & is_arm[None], big, D)
+    D = np.where((V[:, 0] > 0)[:, None] & is_right[None], big, D)
+    D = np.where((V[:, 0] < 0)[:, None] & is_left[None], big, D)
+    D = np.where((V[:, 2] > 0.56 * H)[:, None] & is_leg[None], big, D)
+    W = 1.0 / (D ** 2 + (0.012 * H) ** 2) ** 2
+    W[D >= big] = 0.0
+    order = np.argsort(-W, axis=1)[:, :3]
+    groups = {n: mesh.vertex_groups.new(name=P + n) for n in names}
+    for vi in range(len(V)):
+        total = W[vi, order[vi]].sum()
+        for bi in order[vi]:
+            w = W[vi, bi] / total
+            if w > 0.02: groups[names[bi]].add([vi], float(w), 'REPLACE')
+    return J
+
+
+def build(tag, path, clips, person=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=path)
-    src = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
     mesh = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices))
-    J = {b.name.replace(P, ""): (src.matrix_world @ b.head_local) for b in src.data.bones}
+    rigs = [o for o in bpy.data.objects if o.type == 'ARMATURE']
+    src = rigs[0] if rigs else None
+    J = {b.name.replace(P, ""): (src.matrix_world @ b.head_local) for b in src.data.bones} if src else None
     world = mesh.matrix_world.copy(); mesh.parent = None; mesh.matrix_world = world
     for m in list(mesh.modifiers): mesh.modifiers.remove(m)
     for o in list(bpy.data.objects):
@@ -84,6 +158,8 @@ def build(tag, path, clips):
     for a in list(bpy.data.actions): bpy.data.actions.remove(a)
     bpy.context.view_layer.objects.active = mesh; mesh.select_set(True)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if J is None:
+        J = auto_rig(mesh)
     # Meshy's extra face bone carries no motion of its own: fold it into the head.
     vg = mesh.vertex_groups
     if "headfront" in vg:
@@ -212,23 +288,36 @@ def build(tag, path, clips):
 
     for im in bpy.data.images:
         if im.size[0] > 1024: im.scale(1024, 1024)
-    out = "%s/assets/models/%s.glb" % (REPO, tag if clips else "boxer_" + tag)
+    out = "%s/assets/models/%s.glb" % (REPO, ("people/" + tag) if person else (tag if clips else "boxer_" + tag))
     if clips: add_clips(arm, clips)
     bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True); mesh.select_set(True); bpy.context.view_layer.objects.active = arm
     bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_yup=True, export_skins=True, export_morph=True,
         export_animations=bool(clips), export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_frame_step=1, export_optimize_animation_size=True,
         export_def_bones=False, export_image_format='JPEG', export_apply=False)
-    info = {} if clips else report
-    info[tag] = {"path": "res://assets/models/boxer_%s.glb" % tag, "height": round(top - zmin, 3), "floor": round(zmin, 4),
+    info = people if person else ({} if clips else report)
+    info[tag] = {"path": "res://assets/models/%s.glb" % (("people/" + tag) if person else ("boxer_" + tag)), "height": round(top - zmin, 3), "floor": round(zmin, 4),
                    "hips_height": round(new["Hips"].z, 3), "reach": round(abs(new["LeftHand"].x), 3), "eyes": eyes, "tris": len(mesh.data.polygons)}
     print("BUILT", tag, info[tag], "unweighted", unweighted, "T error", round(worst, 5), "bytes", os.path.getsize(out))
 
 jobs = []
+people = {}
 for spec in sys.argv[sys.argv.index("--") + 1:]:
     key, path = spec.split("=", 1)
     if key.startswith("clip:"): jobs[-1][2].append((key[5:], path))
     else: jobs.append((key, path, []))
 for tag, path, clips in jobs:
-    build(tag, path, clips)
+    # "person:<id>=<file>" is an unrigged T- or A-pose person: rig it automatically.
+    if tag.startswith("person:"): build(tag[7:], path, clips, True)
+    else: build(tag, path, clips)
+if people:
+    target = REPO + "/data/people_models.json"
+    known = json.load(open(target)) if os.path.exists(target) else {}
+    known.update(people)
+    json.dump(known, open(target, "w"), indent=1)
 if report:
-    json.dump(report, open(REPO + "/data/boxer_models.json", "w"), indent=1)
+    # keep fields other tools added (kit masks) for bodies that are not being rebuilt
+    target = REPO + "/data/boxer_models.json"
+    known = json.load(open(target)) if os.path.exists(target) else {}
+    for key, value in report.items():
+        known.setdefault(key, {}).update(value)
+    json.dump(known, open(target, "w"), indent=1)

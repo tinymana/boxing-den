@@ -454,12 +454,6 @@ static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Arra
 				var monitor := _box(parent, Vector3(0.42, 0.26, 0.03), at + side_step * shift + toward * 0.15 + Vector3(0, floor_y + 0.95, 0), screen)
 				monitor.rotation = Vector3(0, turn, 0)
 
-	# People working the floor: a man on the phone by the commentary table, an official
-	# across the ring, and a steward at the mouth of the aisle.
-	_prop(parent, "phone_man", Vector3(5.9, floor_y, 3.0), 1.78, Vector3(-1, 0, -0.3))
-	_prop(parent, "corporate", Vector3(-6.1, floor_y, -2.6), 1.8, Vector3(1, 0, 0.2))
-	_prop(parent, "person_a", Vector3(2.6, floor_y, -FLOOR_CLEAR + 0.6), 1.8, Vector3(-0.3, 0, 1))
-
 	# Entrance: a tunnel in the far stand, a carpet down the aisle, steps up to the apron.
 	var mouth := -(first_tier - 0.5)
 	_box(parent, Vector3(4.4, 3.3, 8.0), Vector3(0, floor_y + 1.65, mouth - 4.0), _mat(Color("#050506"), 0.9))

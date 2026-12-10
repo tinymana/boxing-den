@@ -13,6 +13,7 @@ var _voices: Array[AudioStreamPlayer] = []
 var _crowd: AudioStreamPlayer
 var _streams: Dictionary = {}       # id -> Array of AudioStream
 var _last_roar_ms := 0
+var _chant_in := 18.0
 
 
 func _ready() -> void:
@@ -59,7 +60,7 @@ func _play(sfx_id: String, intensity: float) -> void:
 			voice.stream = options[randi() % options.size()]
 			# Punches: louder and a touch lower the harder they land.
 			var punch := sfx_id.begins_with("punch")
-			voice.volume_db = clampf(-12.0 + intensity * 1.1, -14.0, 0.0) if punch else -3.0
+			voice.volume_db = clampf(-12.0 + intensity * 1.1, -14.0, 0.0) if punch else (-9.0 if sfx_id.begins_with("crowd") else -3.0)
 			voice.pitch_scale = randf_range(0.92, 1.08) - (clampf(intensity, 0.0, 12.0) * 0.008 if punch else 0.0)
 			voice.play()
 			return
@@ -71,3 +72,9 @@ func _process(delta: float) -> void:
 		if crowd_level > 0.95 and Time.get_ticks_msec() - _last_roar_ms > 9000:
 			_last_roar_ms = Time.get_ticks_msec()
 			_play("crowd_roar", 8.0)
+	# Now and then the house starts a chant.
+	_chant_in -= delta
+	if _chant_in <= 0.0:
+		_chant_in = randf_range(25.0, 50.0)
+		if crowd_level > 0.15:
+			_play("crowd_chant", 4.0)
