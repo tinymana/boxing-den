@@ -235,7 +235,7 @@ func _process(delta: float) -> void:
 		p.y = 0.0
 		var gap := _pos - p
 		var keep := 0.5 if _between > 0.0 else (0.9 if breaking or park_at != null else ROOM - 1.0)
-		if gap.length() < keep and gap.length() > 0.001 and counting_over < 0:
+		if gap.length() < keep and gap.length() > 0.001 and counting_over < 0 and park_at == null:      # told where to stand: he stands there
 			_pos = p + gap.normalized() * keep
 
 	var want := look - _pos

@@ -207,7 +207,7 @@ var _foot_slip: Array = [Vector3.ZERO, Vector3.ZERO]
 var _foot_blend: Array = [0.0, 0.0]
 const FOOT_BLEND := 0.17
 ## Replay: the last few seconds of finished poses are kept so a knockdown can be shown again.
-const HISTORY_SECONDS := 7.0
+const HISTORY_SECONDS := 18.0       # long enough to still hold the punch after a full count
 var clock := 0.0                         # set by the fight scene every frame
 var recording := false
 var _history: Array = []                 # [time, model transform, Array of bone global poses]
@@ -216,6 +216,8 @@ var _replay: Array = []                  # the two frames being shown and the bl
 var foot_slide := 0.0
 var foot_planted_time := 0.0
 var _foot_seen: Array = [null, null]
+var _foot_home: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]      # where the stance wants each foot
+var _foot_behind: Array[float] = [0.0, 0.0]
 var _model_height := MODEL_HEIGHT
 var _floor := 0.0           # lowest point of the model's feet, in model space
 var _hips_scale := 1.0      # this body's leg length relative to the clips' body
@@ -709,23 +711,11 @@ func _update_stance(delta: float) -> void:
 			_player.speed_scale = 1.0
 		else:
 			return
-	var local := _frame().basis.inverse() * _velocity
-	var moves: Dictionary = _map.get("move", {})
-	var choice := ""
-	var speed := 0.0
-	if absf(local.z) > 0.2 and absf(local.z) >= absf(local.x):
-		choice = "forward" if local.z > 0.0 else "back"
-		speed = absf(local.z)
-	elif absf(local.x) > 0.15:
-		choice = "left" if local.x > 0.0 else "right"
-		speed = absf(local.x)
-	if choice == "":
-		_player.speed_scale = 1.0
-		_play_base(str(_map.get("idle", "")), 0.2)
-		return
-	var entry: Dictionary = moves.get(choice, {})
-	_play_base(str(entry.get("clip", "")), 0.15)
-	_player.speed_scale = clampf(speed / maxf(float(entry.get("speed", 1.0)), 0.05), 0.7, 1.7)
+	# Footwork is not a clip. He holds his stance (the idle clip keeps the guard, the bounce
+	# and the breathing) and the feet are walked underneath him one step at a time by
+	# _lock_feet: plant, travel over it, pick the foot up and put it down ahead.
+	_player.speed_scale = 1.0
+	_play_base(str(_map.get("idle", "")), 0.2)
 
 
 func _update_down(delta: float) -> void:
@@ -853,8 +843,16 @@ func _lock_feet() -> void:
 			# the ankle to an angle no ankle goes).
 			var behind := Vector2(lock.x - animated.x, lock.z - animated.z).length()
 			var other_stepping := float(_foot_blend[1 - side]) > 0.0
-			if behind > 0.24 * _k or (behind > 0.1 * _k and not other_stepping):
-				var lead := Vector3(_velocity.x, 0.0, _velocity.z).limit_length(1.2) * 0.1
+			# The foot on the side he is going to moves first, as a boxer is taught:
+			# going left, left foot then right; going forward, front foot then back.
+			var travel := Vector3(_velocity.x, 0.0, _velocity.z)
+			var my_lead := (animated - _root).dot(travel)
+			var other_lead := (_foot_home[1 - side] - _root).dot(travel)
+			var other_waiting := _foot_behind[1 - side] > 0.13 * _k and other_lead > my_lead + 0.01
+			_foot_home[side] = animated
+			_foot_behind[side] = behind
+			if behind > 0.3 * _k or (behind > 0.13 * _k and not other_stepping and not other_waiting):
+				var lead := travel.limit_length(1.25) * 0.15
 				var landing := animated + lead
 				_foot_slip[side] = lock - landing
 				_foot_blend[side] = FOOT_BLEND

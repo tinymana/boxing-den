@@ -9,6 +9,8 @@ extends Node3D
 const MODELS_PATH := "res://data/people_models.json"
 const P := "mixamorig_"
 
+var hold_mic := false            # the ring announcer: right hand up with a microphone
+var _mic: MeshInstance3D
 var hold_card := false           # both arms straight up, holding the round card
 var walk_speed := 1.25
 const CARD_HEIGHT := 0.8          # metres
@@ -203,6 +205,34 @@ func after_animation() -> void:
 	var hips := _skel.find_bone(P + "Hips")
 	var made_on := float(_clip_hips.get(str(_player.current_animation), _hips_height))
 	_skel.set_bone_pose_position(hips, _skel.get_bone_pose_position(hips) * (_hips_height / made_on))
+	if hold_mic:
+		# Right hand up in front of the mouth, holding the microphone.
+		var arm := _skel.find_bone(P + "RightArm")
+		var fore := _skel.find_bone(P + "RightForeArm")
+		var hand := _skel.find_bone(P + "RightHand")
+		var shoulder := _skel.get_bone_global_pose(arm)
+		var elbow := _skel.get_bone_global_pose(fore).origin
+		_skel.set_bone_global_pose(arm, Transform3D(Basis(Quaternion((elbow - shoulder.origin).normalized(), Vector3(0.05, -0.8, 0.6).normalized())) * shoulder.basis, shoulder.origin))
+		var fore_pose := _skel.get_bone_global_pose(fore)
+		var wrist := _skel.get_bone_global_pose(hand).origin
+		_skel.set_bone_global_pose(fore, Transform3D(Basis(Quaternion((wrist - fore_pose.origin).normalized(), Vector3(0.5, 0.8, 0.15).normalized())) * fore_pose.basis, fore_pose.origin))
+		if _mic == null:
+			_mic = MeshInstance3D.new()
+			var stick := CylinderMesh.new()
+			stick.top_radius = 0.024
+			stick.bottom_radius = 0.016
+			stick.height = 0.2
+			_mic.mesh = stick
+			var dark := StandardMaterial3D.new()
+			dark.albedo_color = Color(0.05, 0.05, 0.06)
+			dark.metallic = 0.6
+			dark.roughness = 0.4
+			_mic.material_override = dark
+			var holder := BoneAttachment3D.new()
+			holder.bone_name = P + "RightHand"
+			_skel.add_child(holder)
+			holder.add_child(_mic)
+			_mic.position = Vector3(0, 0.1, 0.04)
 	if hold_card:
 		var hands := Vector3.ZERO
 		for side: String in ["Left", "Right"]:

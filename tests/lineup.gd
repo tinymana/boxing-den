@@ -21,6 +21,19 @@ func _ready() -> void:
 	env.environment.ambient_light_energy = 0.7
 	add_child(env)
 	var per_row := int(Game.arg("row", "7"))
+	if Game.has_arg("file"):
+		# --file=<glb>: every mesh inside one file, side by side (static crowd poses).
+		names.clear()
+		var scene := (load(Game.arg("file")) as PackedScene).instantiate()
+		var meshes := scene.find_children("*", "MeshInstance3D", true, false)
+		for n in meshes.size():
+			var copy := MeshInstance3D.new()
+			copy.mesh = (meshes[n] as MeshInstance3D).mesh
+			copy.position = Vector3((n % per_row) * 1.9, -(n / per_row) * 2.6, 0)
+			copy.rotation.y = float(Game.arg("turn", "0.5"))
+			add_child(copy)
+			names.append(str(meshes[n].name))
+		scene.free()
 	for n in names.size():
 		var node := RingBuilder._prop(self, names[n], Vector3((n % per_row) * 1.9, -(n / per_row) * 2.6, 0), 1.8, Vector3(0, 0, 1))
 		var tag := Label3D.new()

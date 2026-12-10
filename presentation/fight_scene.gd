@@ -28,7 +28,7 @@ var _dev_camera := false
 var _dev_time := 0.0
 var _dev_stage := 0
 # Slow-motion replay of the last knockdown.
-const REPLAY_BEFORE := 1.5
+const REPLAY_BEFORE := 2.2
 const REPLAY_AFTER := 1.5
 const REPLAY_SPEED := 0.4
 var _clock := 0.0
@@ -57,6 +57,10 @@ const BLOOD_SPURT := "res://addons/blood_vfx/effects/stab_spurt.tscn"
 var _arriving: Array = []       # per boxer: unhealed marks from earlier fights
 var _scars: Array = []          # per boxer: permanent scars
 var _recorded := false
+var _stains: Array = []
+var _stain_texture: ImageTexture
+var _stain_material: StandardMaterial3D
+var _drip_wait: Array[float] = [0.5, 0.5]
 var _ceremony := 0.0            # seconds since the fight ended
 var _announce_at := 14.0
 var _reveal_at := 19.0
@@ -186,6 +190,8 @@ func _process(delta: float) -> void:
 		_crowd_heat = float(Game.arg("heat"))          # developer check: hold the crowd at one level
 	if _crowd != null:
 		_crowd.set_shader_parameter("excite", clampf(_crowd_heat, 0.0, 1.0))
+		for other: ShaderMaterial in _crowd.get_meta("others", []):
+			other.set_shader_parameter("excite", clampf(_crowd_heat, 0.0, 1.0))
 	if _sfx != null:
 		_sfx.crowd_level = _crowd_heat
 	if people != null:
@@ -264,6 +270,8 @@ func _process(delta: float) -> void:
 		elif _dev_stage == 2 and _dev_time >= at + 8.0:
 			_dev_stage = 3
 			referee.wave_off()
+	if state == State.FIGHT or state == State.CORNER:
+		_drip_blood(delta)
 	_condition_timer -= delta
 	if _condition_timer <= 0.0:
 		_condition_timer = 0.4
@@ -426,12 +434,16 @@ func _on_punch(ev: Dictionary) -> void:
 ## leaving spots on the canvas. Uses the Blood & Gore VFX add-on when it is installed
 ## (addons/blood_vfx is a paid asset and is not in the repository).
 func _blood(defender: int, attacker: int, strength: float) -> void:
-	if not ResourceLoader.exists(BLOOD_SPURT):
-		return
 	var head := rigs[defender].head_point()
 	var away := head - rigs[attacker].head_point()
 	away.y = 0.0
 	if away.length() < 0.05:
+		return
+	# Spots thrown onto the canvas the way the punch went. These stay for the fight.
+	for spot in 2 + int(strength * 3.0):
+		var reach := randf_range(0.25, 1.1) * (0.6 + strength)
+		_stain(head + away.normalized().rotated(Vector3.UP, randf_range(-0.5, 0.5)) * reach, randf_range(0.025, 0.07) * (0.7 + strength))
+	if not ResourceLoader.exists(BLOOD_SPURT):
 		return
 	var fx := (load(BLOOD_SPURT) as PackedScene).instantiate() as Node3D
 	fx.set("props", false)
@@ -444,6 +456,52 @@ func _blood(defender: int, attacker: int, strength: float) -> void:
 	add_child(fx)
 	fx.global_position = Vector3(head.x, 0.005, head.z)
 	fx.look_at(fx.global_position - away.normalized(), Vector3.UP)   # the add-on throws blood along +Z
+
+
+## One blood spot on the canvas. The oldest go when there are too many.
+func _stain(at: Vector3, radius: float) -> void:
+	var limit := sim.cfg.f("fight", "ring_half_size", 2.9) + 0.35
+	if Game.has_arg("reduced-injuries") or absf(at.x) > limit or absf(at.z) > limit:
+		return
+	if _stain_texture == null:
+		var image := Image.create(48, 48, false, Image.FORMAT_RGBA8)
+		for y in 48:
+			for x in 48:
+				var offset := Vector2(float(x) - 23.5, float(y) - 23.5) / 23.5
+				var edge := 0.78 + 0.16 * sin(offset.angle() * 5.0) + 0.06 * sin(offset.angle() * 11.0)
+				image.set_pixel(x, y, Color(1, 1, 1, clampf((edge - offset.length()) * 6.0, 0.0, 1.0)))
+		_stain_texture = ImageTexture.create_from_image(image)
+		_stain_material = StandardMaterial3D.new()
+		_stain_material.albedo_texture = _stain_texture
+		_stain_material.albedo_color = Color(0.33, 0.015, 0.02, 0.9)
+		_stain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_stain_material.roughness = 0.35
+	var spot := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(radius * 2.0, radius * 2.0 * randf_range(0.7, 1.4))
+	spot.mesh = quad
+	spot.material_override = _stain_material
+	spot.rotation = Vector3(-PI / 2.0, randf() * TAU, 0)
+	spot.position = Vector3(at.x, 0.006 + 0.0004 * float(_stains.size() % 20), at.z)
+	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(spot)
+	_stains.append(spot)
+	if _stains.size() > 220:
+		(_stains.pop_front() as Node).queue_free()
+
+
+## A cut man drips where he stands.
+func _drip_blood(delta: float) -> void:
+	for n in 2:
+		var f := sim.fighters[n]
+		var flow := maxf(float(f.bleed[0]), float(f.bleed[1])) + maxf(float(f.face_blood["nose"]), float(f.face_blood["lip"])) * 0.5
+		if flow < 12.0:
+			continue
+		_drip_wait[n] -= delta * (0.5 + flow / 40.0)
+		if _drip_wait[n] <= 0.0:
+			_drip_wait[n] = randf_range(0.5, 1.4)
+			var head := rigs[n].head_point()
+			_stain(Vector3(head.x + randf_range(-0.12, 0.12), 0, head.z + randf_range(-0.12, 0.12)), randf_range(0.012, 0.03))
 
 
 func _push_conditions() -> void:

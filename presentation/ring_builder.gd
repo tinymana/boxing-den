@@ -43,6 +43,28 @@ void fragment() {
 """
 
 
+const NEAR_PEOPLE := 650          # how many of the nearest seats hold real people
+const PEOPLE_SHADER := """
+shader_type spatial;
+// A real spectator, frozen in one pose. INSTANCE_CUSTOM.r says which of the seat's three
+// poses this is (1 quiet, 0.5 and 0 the two ends of his clap or cheer), .g how keen he is.
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
+uniform float excite = 0.0;
+void vertex() {
+	float role = INSTANCE_CUSTOM.r;
+	float phase = INSTANCE_CUSTOM.g;
+	float keen = step(phase, excite * 1.15 + 0.06);
+	float beat = step(0.5, fract(TIME * (1.4 + phase * 1.2) + phase * 9.0));
+	float on = role > 0.75 ? 1.0 - keen : (role > 0.25 ? keen * (1.0 - beat) : keen * beat);
+	VERTEX *= on;
+}
+void fragment() {
+	ALBEDO = texture(albedo_tex, UV).rgb;
+	ROUGHNESS = 0.85;
+}
+"""
+
+
 static func build(parent: Node3D, ring_half: float, low_fx: bool = false) -> Dictionary:
 	var half := ring_half + 0.45            # canvas edge (ropes sit at ring_half + 0.15)
 	var rope_at := ring_half + 0.15
@@ -118,7 +140,15 @@ static func build(parent: Node3D, ring_half: float, low_fx: bool = false) -> Dic
 	_branding(parent, half)
 	info["crowd_material"] = _house(parent, low_fx)
 	# The ring announcer: in the ring for the introductions and the result, out of it for the fight.
-	info["announcer"] = _prop(parent, "singer", Vector3(1.85, 0, -0.5), 1.8, Vector3(-0.3, 0, 1))
+	var announcer := PersonRig.new()
+	parent.add_child(announcer)
+	if announcer.setup("tuxedo", 1.78):
+		announcer.hold_mic = true
+		announcer.stand_at(Vector3(-1.9, 0, -0.35), Vector3(0.35, 0, 1))
+		info["announcer"] = announcer
+	else:
+		announcer.queue_free()
+		info["announcer"] = _prop(parent, "singer", Vector3(-1.9, 0, -0.35), 1.8, Vector3(0.35, 0, 1))
 
 	# Lighting rig: four warm spots over the ring, a cool rim, and a dim fill.
 	var spot_positions := [Vector3(-3.2, 7.5, -3.2), Vector3(3.2, 7.5, -3.2), Vector3(3.2, 7.5, 3.2), Vector3(-3.2, 7.5, 3.2)]
@@ -354,6 +384,17 @@ static func _house(parent: Node3D, low_fx: bool) -> ShaderMaterial:
 	var groups: Array = []
 	for pose in poses.size():
 		groups.append([])
+	# The nearest seats (and the commentators) are real people (blender/build_crowd_people.py);
+	# the simple figures fill the house behind them, where the camera never sees detail.
+	var near: Array[Transform3D] = []
+	if ResourceLoader.exists("res://assets/models/crowd_people.glb") and not low_fx:
+		seats.sort_custom(func(a: Transform3D, b: Transform3D) -> bool: return a.origin.length_squared() < b.origin.length_squared())
+		var count := mini(seats.size(), NEAR_PEOPLE)
+		near.assign(seats.slice(0, count))
+		seats.assign(seats.slice(count))
+		near.append_array(staff)
+		staff.clear()
+		crowd_mat.set_meta("others", _near_crowd(parent, near, rng))
 	for seat in seats + staff:
 		var is_staff: bool = seat in staff
 		var shirt: Color = Color("#14161c") if is_staff else shirts[rng.randi() % shirts.size()]
@@ -445,6 +486,70 @@ static func _in_aisle(at: Vector3) -> bool:
 	return absf(at.x) < 2.3 and at.z < -FLOOR_CLEAR + 0.2 and at.z > -20.5
 
 
+## Real spectators in the near seats: per person five frozen poses (quiet, two ends of a
+## clap, two ends of getting to his feet); each seat holds three and the shader shows one.
+## Returns the materials, so the fight can drive their excitement like the rest of the house.
+static func _near_crowd(parent: Node3D, seats: Array[Transform3D], rng: RandomNumberGenerator) -> Array:
+	var scene := (load("res://assets/models/crowd_people.glb") as PackedScene).instantiate()
+	var by_person := {}                 # id -> {pose: mesh}
+	for node in scene.find_children("*", "MeshInstance3D", true, false):
+		var parts := str(node.name).trim_prefix("fan_")
+		for pose: String in ["calm", "clap_a", "clap_b", "up_a", "up_b"]:
+			if parts.ends_with("_" + pose):
+				var id := parts.trim_suffix("_" + pose)
+				if not by_person.has(id):
+					by_person[id] = {}
+				by_person[id][pose] = (node as MeshInstance3D).mesh
+	scene.free()
+	var shader := Shader.new()
+	shader.code = PEOPLE_SHADER
+	var ids := by_person.keys()
+	var groups := {}                    # "id/pose" -> [[transform, role, keenness]]
+	for seat in seats:
+		var id: String = ids[rng.randi() % ids.size()]
+		var keen := rng.randf()
+		var pair := "clap" if rng.randf() < 0.55 else "up"
+		for entry: Array in [["calm", 1.0], [pair + "_a", 0.5], [pair + "_b", 0.0]]:
+			var key := id + "/" + str(entry[0])
+			if not groups.has(key):
+				groups[key] = []
+			(groups[key] as Array).append([seat, float(entry[1]), keen])
+	var materials: Array = []
+	var per_person := {}
+	for key: String in groups:
+		var id := key.get_slice("/", 0)
+		var mesh: Mesh = by_person[id].get(key.get_slice("/", 1))
+		if mesh == null:
+			continue
+		if not per_person.has(id):
+			var material := ShaderMaterial.new()
+			material.shader = shader
+			var source := mesh.surface_get_material(0) as BaseMaterial3D
+			if source != null:
+				material.set_shader_parameter("albedo_tex", source.albedo_texture)
+			per_person[id] = material
+			materials.append(material)
+		var members: Array = groups[key]
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.use_custom_data = true
+		batch.mesh = mesh
+		batch.instance_count = members.size()
+		for n in members.size():
+			var seat: Transform3D = members[n][0]
+			# these people were made facing the other way from the simple figures, at life size
+			batch.set_instance_transform(n, Transform3D(seat.basis.orthonormalized() * Basis.from_scale(Vector3.ONE * (0.97 + 0.06 * float(members[n][2]))), seat.origin))
+			batch.set_instance_custom_data(n, Color(float(members[n][1]), float(members[n][2]), 0, 0))
+		var people := MultiMeshInstance3D.new()
+		people.name = "Fans_" + key.replace("/", "_")
+		people.multimesh = batch
+		people.material_override = per_person[id]
+		people.layers = 2
+		people.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(people)
+	return materials
+
+
 ## Everything at floor level round the ring: crowd barrier, the commentary table and the
 ## three judges' tables, the entrance tunnel with its carpet, and ring steps.
 ## Returns the seats of the people who work there.
@@ -476,7 +581,7 @@ static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Arra
 				board += 1
 
 	# Tables: commentary on the +X side (three seats), judges on the other three sides.
-	var tables: Array = [[Vector3(5.5, 0, 0.3), 3.4, 3], [Vector3(-5.5, 0, 0.0), 1.2, 1], [Vector3(2.2, 0, 5.5), 1.2, 1], [Vector3(-3.4, 0, -5.5), 1.2, 1]]
+	var tables: Array = [[Vector3(5.5, 0, 0.3), 3.4, 3]]      # the judges sit in the front row; their tables are gone
 	var screen := StandardMaterial3D.new()
 	screen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	screen.albedo_color = Color(0.35, 0.5, 0.75)
@@ -486,11 +591,7 @@ static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Arra
 		var toward := Vector3(-signf(at.x), 0, 0) if absf(at.x) > absf(at.z) else Vector3(0, 0, -signf(at.z))
 		var turn := atan2(toward.x, toward.z)
 		var side_step := Vector3(toward.z, 0, -toward.x)
-		if width > 2.0:
-			# The commentary position: two real tables end to end, a microphone at each seat.
-			for half_table: float in [-0.75, 0.75]:
-				_prop(parent, "table", at + side_step * half_table + Vector3(0, floor_y, 0), 0.76, side_step)
-		else:
+		if true:
 			var top := _box(parent, Vector3(width, 0.06, 0.8), at + Vector3(0, floor_y + 0.76, 0), _mat(Color("#15161a"), 0.4))
 			top.rotation = Vector3(0, turn, 0)
 		var front := _box(parent, Vector3(width, 0.74, 0.05), at + toward * 0.38 + Vector3(0, floor_y + 0.37, 0), black)
@@ -501,7 +602,7 @@ static func _ringside(parent: Node3D, floor_y: float, first_tier: float) -> Arra
 			sign_text.rotation = Vector3(0, turn, 0)
 		for seat in int(table[2]):
 			var shift := (float(seat) - float(int(table[2]) - 1) * 0.5) * 1.05
-			staff.append(Transform3D(Basis(Vector3.UP, turn), at - toward * 0.62 + side_step * shift + Vector3(0, floor_y, 0)))
+			staff.append(Transform3D(Basis(Vector3.UP, turn), at - toward * 0.72 + side_step * shift + Vector3(0, floor_y, 0)))
 			_prop(parent, "chair", at - toward * 0.78 + side_step * shift + Vector3(0, floor_y, 0), 0.86, toward)
 			if width > 2.0:
 				_prop(parent, "mic", at + side_step * (shift + 0.3) - toward * 0.1 + Vector3(0, floor_y + 0.78, 0), 0.3, -toward)
