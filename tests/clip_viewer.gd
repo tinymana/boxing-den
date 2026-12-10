@@ -30,7 +30,7 @@ func _ready() -> void:
 	camera.fov = 35.0
 	var side := Game.has_arg("side")
 	camera.look_at_from_position(Vector3(3.6, 1.3, 0.3) if side else Vector3(1.9, 1.4, 3.3), Vector3(0, 1.0, 0.2), Vector3.UP)
-	var model := (load("res://assets/models/boxer_a.glb") as PackedScene).instantiate() as Node3D
+	var model := (load("res://assets/models/%s.glb" % Game.arg("model", "boxer_a")) as PackedScene).instantiate() as Node3D
 	add_child(model)
 	var player := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if player == null:

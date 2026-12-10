@@ -149,6 +149,9 @@ func _process(delta: float) -> void:
 			_dev_stage = 2
 			rigs[0].get_up()
 			referee.counting_over = -1
+		elif _dev_stage == 2 and _dev_time >= at + 8.0:
+			_dev_stage = 3
+			referee.wave_off()
 	_condition_timer -= delta
 	if _condition_timer <= 0.0:
 		_condition_timer = 0.4
@@ -355,4 +358,6 @@ func _finish_fight() -> void:
 	else:
 		camera.cut_to(BroadcastCamera.Shot.WIDE)
 		hud.banner("DRAW", 5.0)
+	if method.contains("KO"):
+		referee.wave_off()
 	AudioEvents.sfx("final_bell", 1.0)

@@ -60,3 +60,15 @@ Today only skin tone, trunks and glove colour vary.
 - Simulation speed (3.7 fights/s in the editor) needs work before the league milestone.
 - No animations or character models exist. See `docs/ASSET_MANIFEST.json`.
 - The website has no in-game screenshots because there is no 3D fight yet.
+
+## Boxer bodies (added 9 Dec 2026)
+
+- Four boxer bodies (`assets/models/boxer_asian|black|latino|white.glb`, about 0.9 MB each) built from the
+  supplied Meshy rigged models by `blender/build_boxers.py`. Each is re-skinned onto the game's Mixamo
+  skeleton and baked to its T-pose, so all bodies play the one clip library carried by `boxer_a.glb`.
+- A fighter picks a body with `"appearance": {"model": "<id>"}`; body data is in `data/boxer_models.json`.
+  Vale uses `black`, Brask uses `white`. These bodies wear their own painted kit; per-fighter recolouring
+  only works on the first body (`boxer_a`).
+- Referee rebuilt the same way with his own clips: idle, walk, count, wave-off.
+- Not a generator yet: four fixed bodies. Still needed: kit and skin recolouring per body, hair/face
+  variation, body-size morphs.

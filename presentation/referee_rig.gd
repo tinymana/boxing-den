@@ -4,8 +4,8 @@ extends Node3D
 ## steps in to count over a knockdown and to break a clinch. Presentation
 ## only; the simulation's referee decisions come from FightSim.
 ##
-## The supplied model has walking and running clips but no standing or
-## counting clips yet, so standing still and the count gesture are posed in code.
+## He is on the same Mixamo skeleton as the boxers and plays his own clips:
+## standing idle, walk, the count over a downed boxer and waving a fight off.
 
 const MODEL_PATH := "res://assets/models/referee.glb"
 const P := "mixamorig_"
@@ -23,8 +23,8 @@ var _pos := Vector3(0, 0, -2.0)
 var _facing := Vector3(0, 0, 1)
 var _side := 1.0
 var _moving := false
-var _count_pulse := 0.0
-var _time := 0.0
+var _waving := 0.0
+var _floor := 0.019
 
 
 func _ready() -> void:
@@ -34,25 +34,34 @@ func _ready() -> void:
 	add_child(_model)
 	_skel = _model.find_child("Skeleton3D", true, false) as Skeleton3D
 	_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if _player != null:
-		for clip in _player.get_animation_list():
+	for clip: String in ["idle", "walk", "count"]:
+		if _player.has_animation(clip):
 			_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	if _skel != null:
-		var modifier := RigModifier.new()
-		modifier.rig = self
-		_skel.add_child(modifier)
+	_player.playback_default_blend_time = 0.25
+	_player.play("idle")
 
 
 ## Called on every count of the referee.
 func count_beat() -> void:
-	_count_pulse = 1.0
+	pass
+
+
+## Waves the fight off: arms crossed overhead.
+func wave_off() -> void:
+	if _player == null or not _player.has_animation("wave"):
+		return
+	counting_over = -1
+	_waving = _player.get_animation("wave").length
+	_player.speed_scale = 1.0
+	_player.play("wave", 0.2)
 
 
 func _process(delta: float) -> void:
 	if _model == null or boxers.size() < 2:
 		return
-	_time += delta
-	_count_pulse = maxf(0.0, _count_pulse - delta * 1.6)
+	if _waving > 0.0:
+		_waving -= delta
+		return
 	var a := boxers[0].head_point()
 	var b := boxers[1].head_point()
 	a.y = 0.0
@@ -109,47 +118,14 @@ func _process(delta: float) -> void:
 	if want.length() > 0.05:
 		_facing = _facing.lerp(want.normalized(), 1.0 - exp(-8.0 * delta)).normalized()
 	var left := Vector3.UP.cross(_facing).normalized()
-	_model.transform = Transform3D(Basis(left, Vector3.UP, _facing), _pos)
+	_model.transform = Transform3D(Basis(left, Vector3.UP, _facing), _pos + Vector3(0, _floor, 0))
 
-	if _player != null:
-		if _moving:
-			var clip := "Running" if speed > 1.9 and _player.has_animation("Running") else "Walking"
-			if _player.current_animation != clip or not _player.is_playing():
-				_player.play(clip, 0.2)
-			_player.speed_scale = clampf(speed / 1.3, 0.6, 1.6)
-		elif _player.is_playing():
-			_player.pause()
-
-
-## After the clip: when standing still, bring the arms down from the model's
-## T-pose and straighten up; during a count, raise and chop the right arm.
-func after_animation() -> void:
-	if _skel == null:
-		return
-	if not _moving:
-		_skel.reset_bone_poses()
-		_swing_arm("Left", Vector3(0.25, -1.0, 0.12))
-		if counting_over >= 0:
-			var lift := _count_pulse * _count_pulse
-			_swing_arm("Right", Vector3(-0.15, -0.2 + 0.9 * lift, 1.0).normalized())
-		else:
-			_swing_arm("Right", Vector3(-0.25, -1.0, 0.12))
-		var spine := _skel.find_bone(P + "Spine")
-		if spine >= 0:
-			var pose := _skel.get_bone_global_pose(spine)
-			var lean := 0.25 if counting_over >= 0 else 0.03 + 0.01 * sin(_time * 1.7)
-			_skel.set_bone_global_pose(spine, Transform3D(Basis(Vector3(1, 0, 0), lean) * pose.basis, pose.origin))
-
-
-## Points a whole arm (model space direction) by turning the upper-arm bone.
-func _swing_arm(side: String, direction: Vector3) -> void:
-	var upper := _skel.find_bone(P + side + "Arm")
-	var lower := _skel.find_bone(P + side + "ForeArm")
-	if upper < 0 or lower < 0:
-		return
-	var pose := _skel.get_bone_global_pose(upper)
-	var now := (_skel.get_bone_global_pose(lower).origin - pose.origin).normalized()
-	var want := direction.normalized()
-	if now.dot(want) > 0.9999 or now.dot(want) < -0.999:
-		return
-	_skel.set_bone_global_pose(upper, Transform3D(Basis(Quaternion(now, want)) * pose.basis, pose.origin))
+	var clip := "idle"
+	_player.speed_scale = 1.0
+	if _moving:
+		clip = "walk"
+		_player.speed_scale = clampf(speed / 1.37, 0.6, 1.7)
+	elif counting_over >= 0:
+		clip = "count"
+	if _player.current_animation != clip:
+		_player.play(clip)

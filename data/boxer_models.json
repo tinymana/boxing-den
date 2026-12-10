@@ -1,0 +1,82 @@
+{
+ "asian": {
+  "path": "res://assets/models/boxer_asian.glb",
+  "height": 1.817,
+  "floor": -0.0173,
+  "hips_height": 0.839,
+  "reach": 0.656,
+  "eyes": {
+   "swell_L": [
+    0.0402,
+    -0.0769,
+    1.6737
+   ],
+   "swell_R": [
+    -0.0402,
+    -0.0777,
+    1.6737
+   ]
+  },
+  "tris": 10000
+ },
+ "black": {
+  "path": "res://assets/models/boxer_black.glb",
+  "height": 1.87,
+  "floor": -0.0205,
+  "hips_height": 0.901,
+  "reach": 0.728,
+  "eyes": {
+   "swell_L": [
+    0.0413,
+    -0.0732,
+    1.7201
+   ],
+   "swell_R": [
+    -0.0413,
+    -0.0688,
+    1.7201
+   ]
+  },
+  "tris": 10000
+ },
+ "latino": {
+  "path": "res://assets/models/boxer_latino.glb",
+  "height": 1.823,
+  "floor": -0.0229,
+  "hips_height": 0.811,
+  "reach": 0.695,
+  "eyes": {
+   "swell_L": [
+    0.0403,
+    -0.0804,
+    1.6734
+   ],
+   "swell_R": [
+    -0.0403,
+    -0.0811,
+    1.6734
+   ]
+  },
+  "tris": 10000
+ },
+ "white": {
+  "path": "res://assets/models/boxer_white.glb",
+  "height": 1.87,
+  "floor": -0.02,
+  "hips_height": 0.911,
+  "reach": 0.737,
+  "eyes": {
+   "swell_L": [
+    0.0413,
+    -0.0723,
+    1.7201
+   ],
+   "swell_R": [
+    -0.0413,
+    -0.0721,
+    1.7201
+   ]
+  },
+  "tris": 10000
+ }
+}

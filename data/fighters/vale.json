@@ -12,7 +12,7 @@
   "style": "out_boxer",
   "personality": "calm",
   "record": {"wins": 14, "losses": 1, "draws": 0, "kos": 5},
-  "appearance": {"skin": "#8d5a3b", "trunks": "#16161a", "trim": "#b08d3c", "gloves": "#6e1414"},
+  "appearance": {"model": "black", "skin": "#8d5a3b", "trunks": "#16161a", "trim": "#b08d3c", "gloves": "#6e1414"},
   "attributes": {
     "punch_power": 64, "hand_speed": 80, "accuracy": 82, "combination": 66,
     "footwork": 84, "balance": 74, "reflexes": 80, "defense": 79,

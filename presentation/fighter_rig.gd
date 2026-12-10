@@ -11,7 +11,9 @@ extends Node3D
 
 enum Mode { STANCE, DOWN, SEATED, CLINCH, CELEBRATE, DEJECTED }
 
-const MODEL_PATH := "res://assets/models/boxer_a.glb"
+const MODEL_PATH := "res://assets/models/boxer_a.glb"     # first body; also carries the clip library
+const BODIES_PATH := "res://data/boxer_models.json"
+const CLIP_HIPS_HEIGHT := 1.05                             # hips height of the body the clips were built on
 const MAP_PATH := "res://data/animation_map.json"
 const MODEL_HEIGHT := 1.9
 const P := "mixamorig_"
@@ -78,6 +80,11 @@ var _react_left := 0.0
 var _down_stage := ""       # "", "fall", "down", "rise"
 var _down_timer := 0.0
 var _seat_drop := 0.0
+var _model_height := MODEL_HEIGHT
+var _floor := 0.0           # lowest point of the model's feet, in model space
+var _hips_scale := 1.0      # this body's leg length relative to the clips' body
+var _eyes: Array = [Vector3(0.043, 1.768, 0.1), Vector3(-0.043, 1.768, 0.1)]
+static var _shared_clips: AnimationLibrary
 
 var _rest_g: Dictionary = {}
 var _head_anchor: Node3D
@@ -88,18 +95,33 @@ static var _decal_textures: Dictionary = {}
 func setup(fighter: FighterProfile) -> void:
 	profile = fighter
 	_h = fighter.height_cm / 100.0
-	_k = _h / MODEL_HEIGHT
+	var look: Dictionary = fighter.appearance
+	var bodies: Dictionary = SimConfig.load_json(BODIES_PATH)
+	var body: Dictionary = bodies.get(str(look.get("model", "")), {})
+	if not body.is_empty():
+		_model_height = float(body["height"])
+		_floor = float(body["floor"])
+		_hips_scale = float(body["hips_height"]) / CLIP_HIPS_HEIGHT
+		var eyes: Dictionary = body["eyes"]
+		for side in 2:
+			var eye: Array = eyes["swell_L" if side == 0 else "swell_R"]
+			_eyes[side] = Vector3(float(eye[0]), float(eye[2]), -float(eye[1]) + 0.03)   # Blender Z-up to Godot Y-up
+	_k = _h / _model_height
 	_head_radius = 0.125 * _k
 	_body_radius = 0.2 * _k
 	_rng.seed = hash(fighter.id)
 	_map = SimConfig.load_json(MAP_PATH)
-	var look: Dictionary = fighter.appearance
 
-	_model = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
+	_model = (load(str(body.get("path", MODEL_PATH))) as PackedScene).instantiate() as Node3D
 	add_child(_model)
 	_skel = _model.find_child("Skeleton3D", true, false) as Skeleton3D
-	_mesh = _model.find_child("SK_Boxer_A", true, false) as MeshInstance3D
+	_mesh = _skel.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _player == null:
+		# Bodies ship without clips; they all play the one shared library.
+		_player = AnimationPlayer.new()
+		_model.add_child(_player)
+		_player.add_animation_library("", _clip_library())
 	for n in _skel.get_bone_count():
 		_rest_g[_skel.get_bone_name(n)] = _skel.get_bone_global_rest(n)
 
@@ -114,9 +136,9 @@ func setup(fighter: FighterProfile) -> void:
 			_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_player.playback_default_blend_time = 0.15
 
-	# Same model for both boxers for now: recolour the trunks per fighter.
+	# The first body is recoloured per fighter; the others wear their own painted kit.
 	var source := _mesh.get_active_material(0) as BaseMaterial3D
-	if source != null and source.albedo_texture != null:
+	if body.is_empty() and source != null and source.albedo_texture != null:
 		var shader := Shader.new()
 		shader.code = RECOLOR_SHADER
 		var material := ShaderMaterial.new()
@@ -135,6 +157,26 @@ func setup(fighter: FighterProfile) -> void:
 	_skel.add_child(modifier)
 	_play_base(str(_map.get("idle", "")), 0.0)
 	_apply_damage_visuals()
+
+
+## The clip library of the first body, with everything that would force that
+## body's proportions onto another skeleton removed (bone offsets and scales).
+static func _clip_library() -> AnimationLibrary:
+	if _shared_clips != null:
+		return _shared_clips
+	var source := (load(MODEL_PATH) as PackedScene).instantiate()
+	var player := source.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_shared_clips = AnimationLibrary.new()
+	for clip_name in player.get_animation_list():
+		var clip := player.get_animation(clip_name).duplicate(true) as Animation
+		for track in range(clip.get_track_count() - 1, -1, -1):
+			var kind := clip.track_get_type(track)
+			var is_hips := str(clip.track_get_path(track)).ends_with(P + "Hips")
+			if kind == Animation.TYPE_SCALE_3D or (kind == Animation.TYPE_POSITION_3D and not is_hips):
+				clip.remove_track(track)
+		_shared_clips.add_animation(clip_name, clip)
+	source.free()
+	return _shared_clips
 
 
 func head_point() -> Vector3:
@@ -266,7 +308,7 @@ func sit(stool: Vector3, look_at_point: Vector3) -> void:
 	# Sink the model so his hips rest at stool height.
 	var hips_index := _skel.find_bone(P + "Hips")
 	_player.advance(0.0)
-	_seat_drop = maxf(0.0, _skel.get_bone_global_pose(hips_index).origin.y * _k - float(seated.get("seat_height", 0.5)))
+	_seat_drop = maxf(0.0, _skel.get_bone_global_pose(hips_index).origin.y * _hips_scale * _k - float(seated.get("seat_height", 0.5)))
 	_place_model()
 
 
@@ -325,7 +367,7 @@ func _place_model() -> void:
 	if _model == null:
 		return
 	var frame := _frame()
-	_model.transform = Transform3D(frame.basis.scaled(Vector3.ONE * _k), frame.origin - Vector3(0, _seat_drop, 0))
+	_model.transform = Transform3D(frame.basis.scaled(Vector3.ONE * _k), frame.origin - Vector3(0, _seat_drop + _floor * _k, 0))
 
 
 func _play_base(clip: String, blend: float) -> void:
@@ -391,6 +433,10 @@ func _update_down(delta: float) -> void:
 func after_animation() -> void:
 	if _skel == null:
 		return
+	if _hips_scale != 1.0:
+		# The clips move the hips for the first body's leg length; fit them to this one.
+		var hips := _bone("Hips")
+		_skel.set_bone_pose_position(hips, _skel.get_bone_pose_position(hips) * _hips_scale)
 	if mode == Mode.STANCE:
 		_apply_sway()
 		_aim_punch()
@@ -525,10 +571,12 @@ func _build_decals() -> void:
 	for side in 2:
 		var sx := 1.0 if side == 0 else -1.0
 		var group := {}
+		var eye: Vector3 = _eyes[side]
+		var unit := _model_height / MODEL_HEIGHT
 		var specs := [
-			["bruise", Vector3(sx * 0.043, 1.768, 0.1), Vector3(0.075, 0.1, 0.065)],
-			["cut", Vector3(sx * 0.046, 1.797, 0.1), Vector3(0.05, 0.1, 0.022)],
-			["blood", Vector3(sx * 0.052, 1.745, 0.1), Vector3(0.024, 0.1, 0.1)],
+			["bruise", eye, Vector3(0.075, 0.1, 0.065) * unit],
+			["cut", eye + Vector3(sx * 0.003, 0.029, 0.0) * unit, Vector3(0.05, 0.1, 0.022) * unit],
+			["blood", eye + Vector3(sx * 0.009, -0.023, 0.0) * unit, Vector3(0.024, 0.1, 0.1) * unit],
 		]
 		for spec: Array in specs:
 			var decal := Decal.new()
