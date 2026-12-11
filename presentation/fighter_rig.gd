@@ -376,6 +376,27 @@ static func _clip_library() -> AnimationLibrary:
 		walk.loop_mode = Animation.LOOP_LINEAR
 		_shared_clips.add_animation(str(pair[1]), walk)
 	other.free()
+	# Clips made for this game on a boxer's own body (blender/retarget_meshy_clip.py): the clinch.
+	if ResourceLoader.exists("res://assets/models/boxer_clips_extra.glb"):
+		var extra := (load("res://assets/models/boxer_clips_extra.glb") as PackedScene).instantiate()
+		var extra_skel := extra.find_child("Skeleton3D", true, false) as Skeleton3D
+		var extra_player := extra.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var extra_fit := CLIP_HIPS_HEIGHT / maxf(extra_skel.get_bone_global_rest(extra_skel.find_bone(P + "Hips")).origin.y, 0.1)
+		for clip_name in extra_player.get_animation_list():
+			if _shared_clips.has_animation(clip_name):
+				continue
+			var clip := extra_player.get_animation(clip_name).duplicate(true) as Animation
+			for track in range(clip.get_track_count() - 1, -1, -1):
+				var kind := clip.track_get_type(track)
+				var is_hips := str(clip.track_get_path(track)).ends_with(P + "Hips")
+				if kind == Animation.TYPE_SCALE_3D or (kind == Animation.TYPE_POSITION_3D and not is_hips):
+					clip.remove_track(track)
+				elif kind == Animation.TYPE_POSITION_3D:
+					for key in clip.track_get_key_count(track):
+						clip.track_set_key_value(track, key, (clip.track_get_key_value(track, key) as Vector3) * extra_fit)
+			clip.loop_mode = Animation.LOOP_PINGPONG
+			_shared_clips.add_animation(clip_name, clip)
+		extra.free()
 	return _shared_clips
 
 
@@ -620,7 +641,8 @@ func _process(delta: float) -> void:
 			var gap := opponent.target_pos - target_pos
 			if gap.length() > 0.05:
 				var toward := gap.normalized()
-				goal += toward * maxf(0.0, (gap.length() - 0.5) * 0.5) + Vector3(-toward.z, 0, toward.x) * 0.09
+				# hips stay apart, the lean of the clip brings the shoulders together, heads pass each other
+				goal += toward * maxf(0.0, (gap.length() - 0.8) * 0.5) + Vector3(-toward.z, 0, toward.x) * 0.12
 		elif opponent != null and opponent.mode != Mode.DOWN:
 			# The simulation tracks each boxer as a point; bodies have depth. Stand them
 			# far enough apart that a leaning, punching body does not pass into the other.
@@ -721,6 +743,14 @@ func _update_stance(delta: float) -> void:
 	# Footwork is not a clip. He holds his stance (the idle clip keeps the guard, the bounce
 	# and the breathing) and the feet are walked underneath him one step at a time by
 	# _lock_feet: plant, travel over it, pick the foot up and put it down ahead.
+	if mode == Mode.CLINCH and _player.has_animation("clinch"):
+		# Tied up: the supplied clinch clip (leaning in, working for a hold), each man
+		# starting at his own point in it so the two are not mirror images.
+		if _base_clip != "clinch":
+			_play_base("clinch", 0.3)
+			_player.seek(fposmod(_rhythm, 3.0), true)
+		_player.speed_scale = 0.75
+		return
 	_player.speed_scale = 1.0
 	_play_base(str(_map.get("idle", "")), 0.2)
 
@@ -798,7 +828,7 @@ func after_animation() -> void:
 func _hold_clinch() -> void:
 	if opponent == null:
 		return
-	var lean := Basis(Vector3(1, 0, 0), 0.3 * _clinch) * Basis(Vector3(0, 0, 1), sin(_time * 2.1) * 0.05 * _clinch)
+	var lean := Basis(Vector3(1, 0, 0), (0.0 if _player.has_animation("clinch") else 0.3) * _clinch) * Basis(Vector3(0, 0, 1), sin(_time * 2.1) * 0.05 * _clinch)
 	for part: Array in [["Spine", 0.5], ["Spine2", 0.5]]:
 		var index := _bone(str(part[0]))
 		var pose := _skel.get_bone_global_pose(index)
