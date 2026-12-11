@@ -1,6 +1,8 @@
 {
   "_comment": "Which animation clip plays for what. Times are seconds inside the clip: a punch plays from 'start', the glove arrives at 'impact' (matched to the simulation's impact tick), and control returns to movement at 'end'. Clips are Mixamo motion on the boxer rig (see blender/build_rig.py and build_anims.py).",
-  "idle": "idle_1",
+  "idle": "bounce",
+  "idle_tired": "stance_tired",
+  "idle_fallback": "idle_1",
   "victory": "victory",
   "defeat": "defeat",
   "seated": {"clip": "sitting_1", "seat_height": 0.5},

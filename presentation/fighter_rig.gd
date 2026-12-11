@@ -711,7 +711,7 @@ func _place_model() -> void:
 	if _model == null:
 		return
 	var frame := _frame()
-	_model.transform = Transform3D(frame.basis * Basis.from_scale(Vector3(_k * _build, _k, _k * _build)), frame.origin + _push - Vector3(0, _seat_drop + _floor * _k + (0.5 + 0.5 * sin(_time * 9.5 + _rhythm)) * 0.014 * _k * _alive, 0))        # the light bounce on the balls of the feet
+	_model.transform = Transform3D(frame.basis * Basis.from_scale(Vector3(_k * _build, _k, _k * _build)), frame.origin + _push - Vector3(0, _seat_drop + _floor * _k , 0))        # the light bounce on the balls of the feet
 
 
 func _play_base(clip: String, blend: float) -> void:
@@ -752,7 +752,12 @@ func _update_stance(delta: float) -> void:
 		_player.speed_scale = 0.75
 		return
 	_player.speed_scale = 1.0
-	_play_base(str(_map.get("idle", "")), 0.2)
+	# The stance itself is a clip made for this game: a boxer's bounce while he is fresh,
+	# a flatter-footed, heavier stance once he is tired.
+	var stance := str(_map.get("idle_tired", "")) if fatigue > 0.68 else str(_map.get("idle", ""))
+	if not _player.has_animation(stance):
+		stance = str(_map.get("idle_fallback", _map.get("idle", "")))
+	_play_base(stance, 0.35)
 
 
 func _update_down(delta: float) -> void:
@@ -849,10 +854,13 @@ func _hold_clinch() -> void:
 		var hand_now := _skel.get_bone_global_pose(hand).origin
 		var pole := (elbow_now - shoulder) + Vector3((1.0 if side == 0 else -1.0) * 0.3, -0.1, 0.0)
 		var solved := _ik(shoulder, target, shoulder.distance_to(elbow_now), elbow_now.distance_to(hand_now), pole)
-		_turn_toward(upper, elbow_now, solved[0], _clinch)
+		# With the clinch clip the arms are already working for a hold; the wrap only
+		# finishes the job, and only once he has leaned in (no arms flung wide on the way).
+		var wrap := smoothstep(0.5, 1.0, _clinch) * (0.5 if _player.has_animation("clinch") else 1.0)
+		_turn_toward(upper, elbow_now, solved[0], wrap)
 		var elbow_new := _skel.get_bone_global_pose(lower).origin
 		var hand_after := _skel.get_bone_global_pose(hand).origin
-		_turn_toward(lower, hand_after, elbow_new + ((solved[1] as Vector3) - (solved[0] as Vector3)), _clinch)
+		_turn_toward(lower, hand_after, elbow_new + ((solved[1] as Vector3) - (solved[0] as Vector3)), wrap)
 
 
 ## Keeps a planted foot where it was put down while the body travels over it, so the
